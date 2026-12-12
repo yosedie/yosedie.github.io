@@ -1953,3 +1953,84 @@ body {
 }
 #fx-terminal .fx-term-close:hover { color: #4ade80; }
 #fx-terminal pre { white-space: pre-wrap; margin: 0; }
+
+/* ===== COPY BUTTON & CONTACT FEEDBACK ===== */
+.copy-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.copy-button .icon-check {
+    display: none;
+}
+.copy-button[data-copied] .icon-copy {
+    display: none;
+}
+.copy-button[data-copied] .icon-check {
+    display: inline-block;
+}
+.copy-wrap .copy-button[data-copied],
+.copy-wrap .copy-button[data-copied]:hover {
+    background-color: #047857;
+    border-color: #047857;
+    color: #ffffff;
+}
+.copy-wrap .copy-button[data-failed],
+.copy-wrap .copy-button[data-failed]:hover {
+    background-color: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+}
+
+.copy-tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translate(-50%, 4px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #111827;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    z-index: 20;
+}
+.copy-tip[data-visible="true"] {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+.copy-tip[data-state="copied"] {
+    background: #065f46;
+}
+.copy-tip[data-state="failed"] {
+    background: #991b1b;
+}
+
+.contact-status-msg {
+    min-height: 1.5rem;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.contact-status-msg[data-visible="true"] {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .copy-tip,
+    .contact-status-msg {
+        transition: none;
+        transform: translate(-50%, 0);
+    }
+    .contact-status-msg {
+        transform: none;
+    }
+}

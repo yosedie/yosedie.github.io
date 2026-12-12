@@ -269,6 +269,90 @@ document.addEventListener('DOMContentLoaded', function () {
                 `;
             }
 
+            // ===== EMAIL CLIPBOARD & STATUS HELPERS =====
+            function legacyCopyText(text) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                ta.style.top = '0';
+                ta.style.opacity = '0';
+                ta.style.pointerEvents = 'none';
+                document.body.appendChild(ta);
+                ta.select();
+                let ok = false;
+                try {
+                    ok = document.execCommand('copy');
+                } catch (e) {
+                    ok = false;
+                }
+                ta.remove();
+                return ok;
+            }
+
+            async function copyTextSafe(text) {
+                if (!text) return false;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        return true;
+                    } catch (e) {
+                        return legacyCopyText(text);
+                    }
+                }
+                return legacyCopyText(text);
+            }
+
+            function createTipController(tipEl, durationMs) {
+                let timer = 0;
+                let lastMessage = '';
+                return function showTip(controlEl, success, message) {
+                    clearTimeout(timer);
+                    const announced = message === lastMessage ? message + '\u00A0' : message;
+                    lastMessage = announced;
+                    if (controlEl) {
+                        delete controlEl.dataset.copied;
+                        delete controlEl.dataset.failed;
+                        controlEl.dataset[success ? 'copied' : 'failed'] = '';
+                    }
+                    if (tipEl) {
+                        tipEl.textContent = announced;
+                        tipEl.setAttribute('data-state', success ? 'copied' : 'failed');
+                        tipEl.setAttribute('data-visible', 'true');
+                    }
+                    timer = setTimeout(() => {
+                        if (controlEl) {
+                            delete controlEl.dataset.copied;
+                            delete controlEl.dataset.failed;
+                        }
+                        if (tipEl) {
+                            tipEl.removeAttribute('data-visible');
+                            tipEl.removeAttribute('data-state');
+                            tipEl.textContent = '';
+                        }
+                    }, durationMs);
+                };
+            }
+
+            let contactStatusTimer = 0;
+            let lastContactStatus = '';
+            function showContactStatus(message, isError) {
+                const statusEl = document.getElementById('contact-email-status');
+                if (!statusEl) return;
+                clearTimeout(contactStatusTimer);
+                const announced = message === lastContactStatus ? message + '\u00A0' : message;
+                lastContactStatus = announced;
+                statusEl.textContent = announced;
+                statusEl.className = 'contact-status-msg mt-4 text-sm font-medium ' +
+                    (isError ? 'text-red-700' : 'text-emerald-700');
+                statusEl.setAttribute('data-visible', 'true');
+                contactStatusTimer = setTimeout(() => {
+                    statusEl.removeAttribute('data-visible');
+                    statusEl.textContent = '';
+                }, 6000);
+            }
+
             // ===== SIDEBAR FOOTER =====
             const sidebarFooter = document.getElementById('sidebar-footer');
             if (sidebarFooter && p) {
@@ -280,12 +364,30 @@ document.addEventListener('DOMContentLoaded', function () {
                         <a href="${p.linkedin}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile" class="p-1 text-gray-500 hover:text-blue-600 transition-colors transform hover:scale-110">
                             <i class="ph-fill ph-linkedin-logo text-2xl" aria-hidden="true"></i>
                         </a>
-                        <a href="mailto:${p.email}" aria-label="Send email" class="p-1 text-gray-500 hover:text-red-500 transition-colors transform hover:scale-110">
-                            <i class="ph-fill ph-envelope text-2xl" aria-hidden="true"></i>
-                        </a>
+                        <span class="copy-wrap">
+                            <a id="sidebar-email-link" href="mailto:${p.email}" aria-label="Send email to ${p.email}" title="Email ${p.email}" class="p-1 text-gray-500 hover:text-red-500 transition-colors transform hover:scale-110">
+                                <i class="ph-fill ph-envelope text-2xl" aria-hidden="true"></i>
+                            </a>
+                            <span id="sidebar-email-tip" class="copy-tip" role="status"></span>
+                        </span>
                     </div>
                     <p class="text-xs text-center text-gray-500 mt-4">&copy; ${new Date().getFullYear()} ${p.name}</p>
                 `;
+                const sidebarEmailLink = document.getElementById('sidebar-email-link');
+                const sidebarEmailTip = document.getElementById('sidebar-email-tip');
+                const showSidebarTip = createTipController(sidebarEmailTip, 2200);
+                if (sidebarEmailLink) {
+                    sidebarEmailLink.addEventListener('click', async () => {
+                        const ok = await copyTextSafe(p.email);
+                        showSidebarTip(null, ok, ok ? 'Copied email' : 'Copy failed');
+                        showContactStatus(
+                            ok
+                                ? `Copied ${p.email} to clipboard — opening your mail app, or use Open in Gmail above.`
+                                : `Opening mail app for ${p.email} — or use Open in Gmail above.`,
+                            false
+                        );
+                    });
+                }
             }
 
             // ===== HERO SECTION =====
@@ -436,27 +538,87 @@ document.addEventListener('DOMContentLoaded', function () {
             // ===== CONTACT SECTION =====
             const contactContent = document.getElementById('contact-content');
             if (contactContent && p) {
+                const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(p.email)}`;
                 contactContent.innerHTML = `
                     <div class="inline-block p-4 rounded-full bg-indigo-50 text-indigo-600 mb-6">
                         <i class="ph-duotone ph-paper-plane-tilt text-4xl" aria-hidden="true"></i>
                     </div>
                     <h2 class="text-4xl md:text-5xl font-bold mb-6">Let's <span class="text-gradient">Collaborate</span></h2>
-                    <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
+                    <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
                         Have a project in mind or just want to chat about tech? I'm always open to new connections and opportunities.
                     </p>
-                    <div class="flex flex-col sm:flex-row justify-center gap-4">
-                        <a href="mailto:${p.email}"
-                            class="px-8 py-4 bg-gray-900 text-white rounded-xl font-semibold shadow-lg hover:bg-gray-800 hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
+                    <div class="mb-7 inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 shadow-sm max-w-full">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Email</span>
+                        <span id="contact-email-text" class="font-mono text-sm sm:text-base font-semibold text-gray-900 select-all break-all">${p.email}</span>
+                        <span class="copy-wrap">
+                            <button type="button" id="copy-email-btn"
+                                class="copy-button px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                                command="--copy" commandfor="contact-email-text"
+                                aria-label="Copy email address ${p.email}">
+                                <i class="ph-bold ph-copy icon-copy" aria-hidden="true"></i>
+                                <i class="ph-bold ph-check icon-check" aria-hidden="true"></i>
+                                <span>Copy</span>
+                            </button>
+                            <span id="copy-email-tip" class="copy-tip" role="status"></span>
+                        </span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3 sm:gap-4">
+                        <a id="contact-mailto-link" href="mailto:${p.email}"
+                            class="contact-action px-7 py-3.5 bg-gray-900 text-white rounded-xl font-semibold shadow-lg hover:bg-gray-800 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
                             <i class="ph-bold ph-envelope-simple" aria-hidden="true"></i>
-                            ${p.email}
+                            Send Email
+                        </a>
+                        <a id="contact-gmail-link" href="${gmailComposeUrl}" target="_blank" rel="noopener noreferrer"
+                            class="contact-action px-7 py-3.5 bg-white text-gray-900 border border-gray-200 rounded-xl font-semibold shadow-md hover:border-indigo-300 hover:text-indigo-700 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-paper-plane-tilt text-indigo-600" aria-hidden="true"></i>
+                            Open in Gmail
                         </a>
                         <a href="${p.linkedin}" target="_blank" rel="noopener noreferrer"
-                            class="px-8 py-4 bg-[#0077b5] text-white rounded-xl font-semibold shadow-lg hover:bg-[#006097] hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
+                            class="contact-action px-7 py-3.5 bg-[#0077b5] text-white rounded-xl font-semibold shadow-lg hover:bg-[#006097] hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
                             <i class="ph-bold ph-linkedin-logo" aria-hidden="true"></i>
                             Connect on LinkedIn
                         </a>
                     </div>
+                    <p id="contact-email-status" role="status" class="contact-status-msg mt-4 text-sm font-medium text-emerald-700"></p>
                 `;
+
+                const emailTextEl = document.getElementById('contact-email-text');
+                const copyBtn = document.getElementById('copy-email-btn');
+                const copyTipEl = document.getElementById('copy-email-tip');
+                const mailtoLink = document.getElementById('contact-mailto-link');
+                const showCopyTip = createTipController(copyTipEl, 2200);
+
+                async function handleCopyEmail() {
+                    const value = emailTextEl ? emailTextEl.textContent.trim() : p.email;
+                    const ok = await copyTextSafe(value);
+                    showCopyTip(copyBtn, ok, ok ? 'Copied' : 'Failed to copy');
+                    if (ok) {
+                        showContactStatus(`Copied ${value} to clipboard.`, false);
+                    } else {
+                        showContactStatus(`Copy failed — please select ${value} manually.`, true);
+                    }
+                }
+
+                if ('CommandEvent' in window && emailTextEl) {
+                    emailTextEl.addEventListener('command', (e) => {
+                        if (e.command === '--copy') handleCopyEmail();
+                    });
+                } else if (copyBtn) {
+                    copyBtn.addEventListener('click', handleCopyEmail);
+                }
+
+                if (mailtoLink) {
+                    mailtoLink.addEventListener('click', async () => {
+                        const ok = await copyTextSafe(p.email);
+                        showCopyTip(copyBtn, ok, ok ? 'Copied' : 'Failed to copy');
+                        showContactStatus(
+                            ok
+                                ? `Copied ${p.email} to clipboard — opening your mail app, or use Open in Gmail above.`
+                                : `Opening mail app for ${p.email} — or use Open in Gmail above.`,
+                            false
+                        );
+                    });
+                }
             }
 
             // ===== LINKEDIN CTA =====
@@ -1519,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', function () {
     (function initMagnetic3D() {
         if (prefersReducedMotion) return;
         const interactiveElements = document.querySelectorAll(
-            'a:not(.cert-tab):not(.sidebar-nav-link):not(.project-card a):not(.certification-card a):not([data-section]):not(.linkedin-cta-btn)'
+            'a:not(.cert-tab):not(.sidebar-nav-link):not(.project-card a):not(.certification-card a):not([data-section]):not(.linkedin-cta-btn):not(.contact-action):not(#sidebar-email-link)'
         );
 
         interactiveElements.forEach(el => {
