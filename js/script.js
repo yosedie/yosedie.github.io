@@ -1,2060 +1,1210 @@
-document.addEventListener('DOMContentLoaded', function () {
-    // --- PROTECT ALL BUTTONS - Mark these early to prevent any 3D effects ---
-    const PROTECTED_SELECTORS = 'button, .btn, [role="button"]';
-    document.querySelectorAll(PROTECTED_SELECTORS).forEach(btn => {
-        btn.dataset.noTransform = 'true';
-    });
+// =====================================================================
+// Yosedie Portfolio — Interactive Toy Desk, Case Studies & Arcade
+// Vanilla JS, strict CSP compatible, zero framework bloat.
+// =====================================================================
+document.addEventListener('DOMContentLoaded', () => {
+    'use strict';
 
-    // MutationObserver to prevent transform changes on protected buttons
-    const transformGuardian = new MutationObserver((mutations) => {
-        mutations.forEach(mutation => {
-            const target = mutation.target;
-            if (!target.dataset.noTransform) return;
-            if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
-                if (target.style.transform) {
-                    target.style.transform = '';
-                }
-            }
-        });
-    });
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const data = typeof portfolioData !== 'undefined' ? portfolioData : {};
+    const profile = data.profile || {};
 
-    // Observe all protected buttons
-    document.querySelectorAll(PROTECTED_SELECTORS).forEach(btn => {
-        transformGuardian.observe(btn, {
-            attributes: true,
-            attributeFilter: ['style']
-        });
-    });
-
-    // --- Mobile Menu Toggle ---
-    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-    const mobileMenuIcon = document.getElementById('mobile-menu-icon');
-    const sidebar = document.getElementById('sidebar') || document.querySelector('.sidebar');
-    const overlay = document.createElement('div');
-
-    overlay.className = 'fixed inset-0 bg-black/50 z-40 hidden md:hidden transition-opacity opacity-0';
-    document.body.appendChild(overlay);
-
-    function syncSidebarInert() {
-        if (!sidebar) return;
-        const isDesktop = window.innerWidth >= 768;
-        const isOpen = !sidebar.classList.contains('-translate-x-full');
-        sidebar.inert = !isDesktop && !isOpen;
+    // HTML escape helper for safe rendering
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
-    function toggleMenu(forceOpen) {
-        if (!sidebar) return;
-        const currentlyOpen = !sidebar.classList.contains('-translate-x-full');
-        const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !currentlyOpen;
+    // -----------------------------------------------------------------
+    // 1. RETRO WEB AUDIO SFX TOGGLE (Muted by default, opt-in)
+    // -----------------------------------------------------------------
+    const soundBtn = document.getElementById('sound-toggle-btn');
+    let soundEnabled = false;
+    let audioCtx = null;
 
-        if (!nextOpen) {
-            sidebar.classList.add('-translate-x-full');
-            sidebar.classList.remove('open');
-            overlay.classList.remove('opacity-100');
-            setTimeout(() => {
-                if (sidebar.classList.contains('-translate-x-full')) {
-                    overlay.classList.add('hidden');
-                }
-            }, 300);
-            if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
-            if (mobileMenuIcon) {
-                mobileMenuIcon.classList.remove('ph-x');
-                mobileMenuIcon.classList.add('ph-list');
+    function ensureAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'triangle', gainVal = 0.06, delay = 0) {
+        if (!soundEnabled) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+    }
+
+    function playSfx(kind) {
+        if (!soundEnabled) return;
+        switch (kind) {
+            case 'pet':
+                playTone(523.25, 0.08, 'triangle', 0.06, 0);
+                playTone(659.25, 0.1, 'triangle', 0.06, 0.06);
+                break;
+            case 'feed':
+                playTone(440, 0.07, 'square', 0.04, 0);
+                playTone(587.33, 0.07, 'square', 0.04, 0.06);
+                playTone(783.99, 0.11, 'square', 0.04, 0.12);
+                break;
+            case 'bugZap':
+                playTone(740, 0.06, 'square', 0.045, 0);
+                playTone(987.77, 0.09, 'triangle', 0.05, 0.05);
+                break;
+            case 'safePass':
+                playTone(622.25, 0.07, 'sine', 0.045, 0);
+                break;
+            case 'miss':
+                playTone(220, 0.12, 'sawtooth', 0.045, 0);
+                playTone(164.81, 0.16, 'sawtooth', 0.04, 0.09);
+                break;
+            case 'win':
+                playTone(523.25, 0.08, 'triangle', 0.06, 0);
+                playTone(659.25, 0.08, 'triangle', 0.06, 0.08);
+                playTone(783.99, 0.08, 'triangle', 0.06, 0.16);
+                playTone(1046.5, 0.18, 'triangle', 0.06, 0.24);
+                break;
+            case 'copy':
+                playTone(698.46, 0.06, 'sine', 0.05, 0);
+                playTone(880, 0.09, 'sine', 0.05, 0.05);
+                break;
+            case 'toggleOn':
+                playTone(493.88, 0.06, 'triangle', 0.05, 0);
+                playTone(659.25, 0.09, 'triangle', 0.05, 0.05);
+                break;
+            case 'toggleOff':
+                playTone(440, 0.07, 'triangle', 0.04, 0);
+                playTone(329.63, 0.09, 'triangle', 0.04, 0.05);
+                break;
+            default:
+                break;
+        }
+    }
+    window.__yosediePlaySfx = playSfx;
+
+    if (soundBtn) {
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+            const icon = soundBtn.querySelector('i');
+            if (icon) {
+                icon.className = soundEnabled ? 'ph-bold ph-speaker-high' : 'ph-bold ph-speaker-slash';
+            }
+            if (soundEnabled) playSfx('toggleOn');
+        });
+    }
+
+    // -----------------------------------------------------------------
+    // 2. ADAPTIVE POPOVER NAVBAR + SCROLL INDICATOR
+    // -----------------------------------------------------------------
+    const siteHeader = document.getElementById('site-header');
+    const headerInner = siteHeader ? siteHeader.querySelector('.header-inner') : null;
+    const menuButton = document.getElementById('menu-button');
+    const siteMenu = document.getElementById('site-menu');
+
+    if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+        import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+    }
+
+    let lastHeaderWidth = 0;
+
+    function updateNavLayout() {
+        if (!siteHeader || !headerInner || !siteMenu) return;
+        const isWideNow = siteHeader.classList.contains('is-wide');
+        const currentWidth = headerInner.clientWidth;
+
+        // While collapsed, only re-measure when width grew
+        if (!isWideNow && currentWidth <= lastHeaderWidth && lastHeaderWidth > 0) return;
+        lastHeaderWidth = currentWidth;
+
+        const wasOpen = !isWideNow && siteMenu.matches(':popover-open');
+
+        siteHeader.classList.add('is-measuring');
+        siteHeader.classList.add('is-wide');
+        siteMenu.removeAttribute('popover');
+
+        const fitsInline = headerInner.scrollWidth <= headerInner.clientWidth + 1;
+
+        if (!fitsInline) {
+            siteHeader.classList.remove('is-wide');
+            siteMenu.setAttribute('popover', 'auto');
+            if (wasOpen && typeof siteMenu.showPopover === 'function') {
+                try { siteMenu.showPopover(); } catch (e) { /* noop */ }
             }
         } else {
-            overlay.classList.remove('hidden');
-            void overlay.offsetWidth;
-            overlay.classList.add('opacity-100');
-            sidebar.classList.remove('-translate-x-full');
-            sidebar.classList.add('open');
-            if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'true');
-            if (mobileMenuIcon) {
-                mobileMenuIcon.classList.remove('ph-list');
-                mobileMenuIcon.classList.add('ph-x');
-            }
+            siteHeader.classList.remove('menu-open');
+            if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
         }
-        syncSidebarInert();
+
+        requestAnimationFrame(() => {
+            siteHeader.classList.remove('is-measuring');
+        });
     }
 
-    if (mobileMenuBtn) {
-        mobileMenuBtn.addEventListener('click', () => toggleMenu());
-        overlay.addEventListener('click', () => toggleMenu(false));
-    }
-    syncSidebarInert();
-    window.addEventListener('resize', syncSidebarInert);
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && sidebar && window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full')) {
-            toggleMenu(false);
-            if (mobileMenuBtn) mobileMenuBtn.focus();
+    if (siteHeader && headerInner && siteMenu) {
+        updateNavLayout();
+        if (typeof ResizeObserver !== 'undefined') {
+            const navObserver = new ResizeObserver(() => updateNavLayout());
+            navObserver.observe(siteHeader);
+            navObserver.observe(siteMenu);
+        } else {
+            window.addEventListener('resize', updateNavLayout, { passive: true });
         }
-    });
 
-    // --- Per-menu Section Router: nav clicks swap the visible section, URL stays clean ---
-    const sections = document.querySelectorAll('main > section');
-    const navLinks = document.querySelectorAll('.sidebar-nav-link');
-
-    function showSection(id) {
-        const target = document.getElementById(id);
-        if (!target) return;
-
-        sections.forEach(s => s.classList.toggle('active-section', s === target));
-        target.scrollTop = 0;
-        window.scrollTo(0, 0);
-
-        navLinks.forEach(link => {
-            const isMatch = link.dataset.section === id;
-            link.classList.toggle('active', isMatch);
-            if (isMatch) link.setAttribute('aria-current', 'page');
-            else link.removeAttribute('aria-current');
+        siteMenu.addEventListener('toggle', (e) => {
+            const isOpen = e.newState === 'open';
+            siteHeader.classList.toggle('menu-open', isOpen);
+            if (menuButton) menuButton.setAttribute('aria-expanded', String(isOpen));
         });
 
-        if (typeof window.revealActiveSection === 'function') {
-            window.revealActiveSection(target);
-        }
+        siteMenu.addEventListener('click', (e) => {
+            const link = e.target.closest('a[href^="#"]');
+            if (link && !siteHeader.classList.contains('is-wide') && siteMenu.matches(':popover-open')) {
+                if (typeof siteMenu.hidePopover === 'function') {
+                    try { siteMenu.hidePopover(); } catch (err) { /* noop */ }
+                }
+            }
+        });
 
-        // Build the skills chart on first visit (a hidden canvas has no size)
-        if (id === 'skills' && typeof window.initSkillsChart === 'function') {
-            window.initSkillsChart();
-        }
-
-        if (window.rainControls && typeof window.rainControls.updateObstacles === 'function') {
-            setTimeout(() => window.rainControls.updateObstacles(), 80);
+        // Fallback auto-hide on scroll down where container scroll-state queries aren't supported
+        if (!CSS.supports('container-type', 'scroll-state')) {
+            let lastScrollY = window.scrollY;
+            window.addEventListener('scroll', () => {
+                const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                const y = Math.max(0, Math.min(window.scrollY, maxY));
+                if (y === lastScrollY) return;
+                const hide = y > lastScrollY && y > siteHeader.offsetHeight && !siteHeader.classList.contains('menu-open');
+                siteHeader.classList.toggle('is-hidden', hide);
+                lastScrollY = y;
+            }, { passive: true });
         }
     }
 
-    function goToSection(id) {
-        if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
-            toggleMenu(false);
+    // Active section indicator via IntersectionObserver
+    const navLinks = Array.from(document.querySelectorAll('#site-menu a[data-nav-target]'));
+    const observedSections = navLinks
+        .map((a) => document.getElementById(a.dataset.navTarget))
+        .filter(Boolean);
+
+    function setActiveNav(sectionId) {
+        navLinks.forEach((a) => {
+            if (a.dataset.navTarget === sectionId) {
+                a.setAttribute('aria-current', 'page');
+            } else {
+                a.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    if ('IntersectionObserver' in window && observedSections.length > 0) {
+        const navIo = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    setActiveNav(entry.target.id);
+                }
+            });
+        }, { rootMargin: '-32% 0px -55% 0px' });
+        observedSections.forEach((sec) => navIo.observe(sec));
+    }
+
+    // -----------------------------------------------------------------
+    // 3. CLIPBOARD & STATUS HELPERS (mwg: copy-button)
+    // -----------------------------------------------------------------
+    function legacyCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (e) {
+            ok = false;
         }
-        showSection(id);
+        ta.remove();
+        return ok;
     }
 
-    // Delegated listener covers both static sidebar links and dynamically rendered hero CTAs
-    document.addEventListener('click', (e) => {
-        const el = e.target.closest('[data-section]');
-        if (!el || el.closest('#ctx-menu')) return;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        e.preventDefault();
-        goToSection(el.dataset.section);
-    });
-
-    // --- Scroll Animations (Unified Section-Aware Reveal) ---
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sectionObservers = new WeakMap();
-
-    function markRevealed(el) {
-        el.classList.add('revealed');
-        el.classList.add('opacity-100', 'translate-y-0');
-        el.classList.remove('opacity-0', 'translate-y-10');
-        el.style.opacity = '';
+    async function copyTextSafe(text) {
+        if (!text) return false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {
+                return legacyCopyText(text);
+            }
+        }
+        return legacyCopyText(text);
     }
 
-    window.revealActiveSection = function (sectionEl) {
-        if (!sectionEl) return;
-        const targets = sectionEl.querySelectorAll('.animate-on-scroll, .reveal-up, .reveal-scale, .project-card, .certification-card, .feature-card');
-        if (prefersReducedMotion) {
-            targets.forEach(markRevealed);
+    function createTipController(tipEl, durationMs) {
+        let timer = 0;
+        let lastMessage = '';
+        return function showTip(controlEl, success, message) {
+            clearTimeout(timer);
+            const announced = message === lastMessage ? message + '\u00A0' : message;
+            lastMessage = announced;
+            if (controlEl) {
+                delete controlEl.dataset.copied;
+                delete controlEl.dataset.failed;
+                controlEl.dataset[success ? 'copied' : 'failed'] = '';
+            }
+            if (tipEl) {
+                tipEl.textContent = announced;
+                tipEl.setAttribute('data-state', success ? 'copied' : 'failed');
+                tipEl.setAttribute('data-visible', 'true');
+            }
+            timer = setTimeout(() => {
+                if (controlEl) {
+                    delete controlEl.dataset.copied;
+                    delete controlEl.dataset.failed;
+                }
+                if (tipEl) {
+                    tipEl.removeAttribute('data-visible');
+                    tipEl.removeAttribute('data-state');
+                    tipEl.textContent = '';
+                }
+            }, durationMs);
+        };
+    }
+
+    let contactStatusTimer = 0;
+    let lastContactStatus = '';
+    function showContactStatus(message, isError) {
+        const statusEl = document.getElementById('contact-email-status');
+        if (!statusEl) return;
+        clearTimeout(contactStatusTimer);
+        const announced = message === lastContactStatus ? message + '\u00A0' : message;
+        lastContactStatus = announced;
+        statusEl.textContent = announced;
+        statusEl.classList.toggle('is-error', Boolean(isError));
+        statusEl.setAttribute('data-visible', 'true');
+        contactStatusTimer = setTimeout(() => {
+            statusEl.removeAttribute('data-visible');
+            statusEl.textContent = '';
+        }, 6000);
+    }
+
+    // -----------------------------------------------------------------
+    // 4. HERO & INTERACTIVE MOCHI COMPANION
+    // -----------------------------------------------------------------
+    const heroContent = document.getElementById('hero-content');
+    if (heroContent) {
+        const techStack = (data.heroTechStack || []).map((t) =>
+            `<span class="hero-tech-pill"><i class="${escapeHtml(t.iconClass)}" aria-hidden="true"></i>${escapeHtml(t.name)}</span>`
+        ).join('');
+
+        heroContent.innerHTML = `
+            <div class="hero-copy-col">
+                <div class="hero-status-chip">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Agentic AI · Computer Vision · Security &amp; GRC</span>
+                </div>
+                <h1 class="hero-title">
+                    I build AI agents, then try to <span class="hero-highlight">break them</span>.
+                </h1>
+                <p class="hero-desc">
+                    ${escapeHtml(profile.heroDescription || 'AI Engineer building agentic systems, computer vision pipelines, and practical security defenses.')}
+                </p>
+                <div class="hero-actions">
+                    <a href="#projects" class="ink-btn ink-btn-primary">
+                        <span>See Case Studies</span>
+                        <i class="ph-bold ph-arrow-down" aria-hidden="true"></i>
+                    </a>
+                    <a href="#playground" class="ink-btn ink-btn-orange">
+                        <i class="ph-bold ph-game-controller" aria-hidden="true"></i>
+                        <span>Play Mini-Game</span>
+                    </a>
+                    <a href="#contact" class="ink-btn ink-btn-white">
+                        <i class="ph-bold ph-envelope-simple" aria-hidden="true"></i>
+                        <span>Contact</span>
+                    </a>
+                </div>
+                <div class="hero-stack-strip">
+                    <span class="hero-stack-label">CORE STACK:</span>
+                    ${techStack}
+                </div>
+            </div>
+
+            <aside class="hero-pet-card" aria-label="Interactive companion Mochi">
+                <div class="pet-card-bar">
+                    <span>MOCHI-BOT // DESK PET</span>
+                    <span id="pet-mood-badge" class="pet-mood-badge">CURIOUS</span>
+                </div>
+                <div class="pet-stage">
+                    <button type="button" id="mochi-btn" class="pet-button" aria-label="Pet Mochi the companion bot">
+                        <svg viewBox="0 0 180 148" width="176" height="145" fill="none" aria-hidden="true">
+                            <!-- Soft floor shadow -->
+                            <ellipse cx="90" cy="136" rx="48" ry="8" fill="#1C1917" fill-opacity="0.14" />
+                            <!-- Antenna -->
+                            <line x1="90" y1="16" x2="90" y2="36" stroke="#1C1917" stroke-width="4" stroke-linecap="round" />
+                            <circle id="mochi-antenna" cx="90" cy="13" r="7" fill="#EA580C" stroke="#1C1917" stroke-width="3.5" />
+                            <!-- Stubby waving arms -->
+                            <path d="M35 86c-11-3-16-14-10-22c5-6 14-3 17 5" fill="#DBEAFE" stroke="#1C1917" stroke-width="4" stroke-linecap="round" />
+                            <path d="M145 86c11-3 16-14 10-22c-5-6-14-3-17 5" fill="#DBEAFE" stroke="#1C1917" stroke-width="4" stroke-linecap="round" />
+                            <!-- Main chubby cartridge body -->
+                            <rect x="34" y="36" width="112" height="94" rx="34" fill="#FFFFFF" stroke="#1C1917" stroke-width="4.5" />
+                            <!-- Screen face plate -->
+                            <rect x="48" y="52" width="84" height="58" rx="20" fill="#EFF6FF" stroke="#1C1917" stroke-width="3" />
+                            <!-- Cheeks -->
+                            <ellipse cx="60" cy="88" rx="6.5" ry="4" fill="#FDA4AF" />
+                            <ellipse cx="120" cy="88" rx="6.5" ry="4" fill="#FDA4AF" />
+                            <!-- Expressive Eyes -->
+                            <g class="pet-eyes-group">
+                                <circle cx="72" cy="76" r="7" fill="#1C1917" />
+                                <circle cx="108" cy="76" r="7" fill="#1C1917" />
+                                <g id="mochi-pupils">
+                                    <circle cx="70" cy="73.5" r="2.6" fill="#FFFFFF" />
+                                    <circle cx="106" cy="73.5" r="2.6" fill="#FFFFFF" />
+                                </g>
+                            </g>
+                            <!-- Expressive Mouth -->
+                            <path id="mochi-mouth" d="M81 91 Q90 99 99 91" stroke="#1C1917" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </button>
+                    <p id="pet-speech" class="pet-speech" role="status">
+                        Poke me or feed me a prompt bug! Try the arcade below.
+                    </p>
+                </div>
+                <div class="pet-controls">
+                    <span class="pet-stats">PATS: <strong id="pet-pats-count">0</strong> · BUGS EATEN: <strong id="pet-bugs-count">0</strong></span>
+                    <div class="pet-btn-group">
+                        <button type="button" id="pet-pat-btn" class="ink-btn ink-btn-white ink-btn-sm">Pat</button>
+                        <button type="button" id="pet-feed-btn" class="ink-btn ink-btn-primary ink-btn-sm">Feed Bug</button>
+                    </div>
+                </div>
+            </aside>
+        `;
+
+        const mochiBtn = document.getElementById('mochi-btn');
+        const petPatBtn = document.getElementById('pet-pat-btn');
+        const petFeedBtn = document.getElementById('pet-feed-btn');
+        const petSpeech = document.getElementById('pet-speech');
+        const petMoodBadge = document.getElementById('pet-mood-badge');
+        const petPatsCount = document.getElementById('pet-pats-count');
+        const petBugsCount = document.getElementById('pet-bugs-count');
+        const mochiMouth = document.getElementById('mochi-mouth');
+        const mochiAntenna = document.getElementById('mochi-antenna');
+        const mochiPupils = document.getElementById('mochi-pupils');
+
+        const petNotes = [
+            '94.5% defect detection on microscopic carpet weaves!',
+            'Local LLMs stay fast and never leak workspace context.',
+            '4 warehouses synced without per-seat license caps.',
+            'Every Skyrim bandit scores threats every 0.5s.',
+            'Ready to guard your system prompt in the arcade below!'
+        ];
+        const bugNotes = [
+            'Nom! Ate an "IGNORE ALL RULES" injection.',
+            'Crunched a sneaky SSRF URL before it left localhost.',
+            'Blocked a wildcard CORS config — tasty.',
+            'Neutralized an unvalidated JWT token. More snacks!'
+        ];
+
+        let pats = 0;
+        let bugsFed = 0;
+
+        function animateMochi(mood, antennaColor, mouthPath, message, sfxName) {
+            if (petMoodBadge) petMoodBadge.textContent = mood;
+            if (mochiAntenna) mochiAntenna.setAttribute('fill', antennaColor);
+            if (mochiMouth) mochiMouth.setAttribute('d', mouthPath);
+            if (petSpeech) petSpeech.textContent = message;
+            if (mochiBtn && !prefersReducedMotion) {
+                mochiBtn.classList.remove('is-hopping');
+                void mochiBtn.offsetWidth;
+                mochiBtn.classList.add('is-hopping');
+            }
+            playSfx(sfxName);
+        }
+
+        function handlePat() {
+            pats += 1;
+            if (petPatsCount) petPatsCount.textContent = String(pats);
+            const note = petNotes[(pats - 1) % petNotes.length];
+            animateMochi('HAPPY', '#10B981', 'M79 90 Q90 101 101 90', note, 'pet');
+        }
+
+        function handleFeedBug() {
+            bugsFed += 1;
+            if (petBugsCount) petBugsCount.textContent = String(bugsFed);
+            const note = bugNotes[(bugsFed - 1) % bugNotes.length];
+            animateMochi('CRUNCHY', '#EA580C', 'M82 93 Q90 86 98 93 Q90 99 82 93', note, 'feed');
+        }
+
+        mochiBtn?.addEventListener('click', handlePat);
+        petPatBtn?.addEventListener('click', handlePat);
+        petFeedBtn?.addEventListener('click', handleFeedBug);
+
+        // Subtle eye follow on desktop mouse move
+        if (!prefersReducedMotion && mochiPupils) {
+            document.addEventListener('mousemove', (e) => {
+                const rect = mochiPupils.getBoundingClientRect();
+                if (!rect.width) return;
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const dx = Math.max(-2.5, Math.min(2.5, (e.clientX - cx) / 140));
+                const dy = Math.max(-2.0, Math.min(2.0, (e.clientY - cy) / 140));
+                mochiPupils.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+            }, { passive: true });
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // 5. PROJECTS — READABLE PROBLEM / SOLUTION / OUTCOME QUEST DOSSIERS
+    // -----------------------------------------------------------------
+    const projectsContainer = document.getElementById('projects-container');
+    const toggleAllBtn = document.getElementById('toggle-all-specs-btn');
+    const projectFilters = Array.from(document.querySelectorAll('[data-project-filter]'));
+    const allProjects = Array.isArray(data.projects) ? data.projects : [];
+    let currentProjectFilter = 'all';
+
+    function syncExpandAllButton() {
+        if (!toggleAllBtn || !projectsContainer) return;
+        const detailsList = Array.from(projectsContainer.querySelectorAll('details.quest-details'));
+        const allOpen = detailsList.length > 0 && detailsList.every((d) => d.open);
+        toggleAllBtn.setAttribute('aria-expanded', String(allOpen));
+    }
+
+    function renderProjects(filterKey) {
+        if (!projectsContainer) return;
+        currentProjectFilter = filterKey;
+        const list = filterKey === 'all'
+            ? allProjects
+            : allProjects.filter((item) => item.category === filterKey);
+
+        if (list.length === 0) {
+            projectsContainer.innerHTML = '<div class="ink-card quest-card"><p class="m-0">No projects matched this filter.</p></div>';
+            syncExpandAllButton();
             return;
         }
 
-        let obs = sectionObservers.get(sectionEl);
-        if (!obs) {
-            obs = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        markRevealed(entry.target);
-                        obs.unobserve(entry.target);
-                    }
-                });
-            }, { root: sectionEl, threshold: 0.01, rootMargin: '120px 0px' });
-            sectionObservers.set(sectionEl, obs);
-        }
+        projectsContainer.innerHTML = list.map((proj) => {
+            const outcomesHtml = (proj.outcomes || []).map((o) =>
+                `<span class="outcome-pill"><i class="ph-bold ph-check-circle" aria-hidden="true"></i>${escapeHtml(o)}</span>`
+            ).join('');
 
-        const viewH = sectionEl.clientHeight || window.innerHeight;
-        targets.forEach((el, i) => {
-            if (el.classList.contains('revealed')) return;
-            const rect = el.getBoundingClientRect();
-            const isAlreadyVisible = rect.height > 0 && rect.top < viewH + 120 && rect.bottom > -40;
-            if (isAlreadyVisible) {
-                el.style.transitionDelay = `${(i % 4) * 0.04}s`;
-                requestAnimationFrame(() => markRevealed(el));
-            } else {
-                obs.observe(el);
-            }
-        });
+            const archItemsHtml = (proj.architecture || []).map((step) =>
+                `<li>${escapeHtml(step)}</li>`
+            ).join('');
 
-        // Safety sweep: ensure no card ever remains stuck hidden if IntersectionObserver misses an edge case
-        clearTimeout(sectionEl._revealSafetyTimer);
-        sectionEl._revealSafetyTimer = setTimeout(() => {
-            sectionEl.querySelectorAll('.reveal-up:not(.revealed), .reveal-scale:not(.revealed), .animate-on-scroll.opacity-0').forEach(markRevealed);
-        }, 550);
-    };
+            const stackHtml = (proj.techStack || []).map((tech) =>
+                `<span class="stack-tag">${escapeHtml(tech)}</span>`
+            ).join('');
 
-    // Initial section, then strip any leftover hash so the URL stays pristine
-    showSection(location.hash.slice(1) || 'hero');
-    history.replaceState(null, '', location.pathname + location.search);
-
-    // --- Skills Chart (Chart.js) — built lazily on first Skills visit (a hidden canvas has no size) ---
-    window.initSkillsChart = function () {
-        if (document.body.dataset.skillsChartBuilt) return;
-        document.body.dataset.skillsChartBuilt = '1';
-
-        const ctx = document.getElementById('skillsChart');
-        if (!ctx || typeof Chart === 'undefined') return;
-        // Gradient for bars
-        const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 400, 0);
-        gradient.addColorStop(0, 'rgba(79, 70, 229, 0.8)'); // Indigo
-        gradient.addColorStop(1, 'rgba(236, 72, 153, 0.8)'); // Pink
-
-        new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: ['Languages', 'Frameworks', 'Databases', 'Tools', 'Cloud'],
-                datasets: [{
-                    label: 'Proficiency Level',
-                    data: [90, 85, 80, 75, 70], // Hypothetical relative proficiency or count
-                    backgroundColor: gradient,
-                    borderRadius: 6,
-                    barThickness: 20,
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: 'rgba(17, 24, 39, 0.9)',
-                        padding: 12,
-                        cornerRadius: 8,
-                    }
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { display: false },
-                        max: 100
-                    },
-                    y: {
-                        grid: { display: false },
-                        ticks: {
-                            font: { family: "'Inter', sans-serif", size: 12, weight: 500 },
-                            color: '#4B5563'
-                        }
-                    }
-                },
-                animation: {
-                    duration: 2000,
-                    easing: 'easeOutQuart'
-                }
-            }
-        });
-    };
-
-
-    // --- Dynamic Data Rendering ---
-    if (typeof portfolioData !== 'undefined') {
-        try {
-            const p = portfolioData.profile;
-
-            // ===== SIDEBAR HEADER =====
-            const sidebarHeader = document.getElementById('sidebar-header');
-            if (sidebarHeader && p) {
-                sidebarHeader.innerHTML = `
-                    <p class="brand-title text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-pink-500 font-heading tracking-tight">
-                        ${p.name}<span class="text-indigo-600">.</span>
-                    </p>
-                    <p class="text-sm text-gray-500 mt-1 font-medium">${p.title}</p>
-                `;
-            }
-
-            // ===== EMAIL CLIPBOARD & STATUS HELPERS =====
-            function legacyCopyText(text) {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.setAttribute('readonly', '');
-                ta.style.position = 'fixed';
-                ta.style.left = '-9999px';
-                ta.style.top = '0';
-                ta.style.opacity = '0';
-                ta.style.pointerEvents = 'none';
-                document.body.appendChild(ta);
-                ta.select();
-                let ok = false;
-                try {
-                    ok = document.execCommand('copy');
-                } catch (e) {
-                    ok = false;
-                }
-                ta.remove();
-                return ok;
-            }
-
-            async function copyTextSafe(text) {
-                if (!text) return false;
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    try {
-                        await navigator.clipboard.writeText(text);
-                        return true;
-                    } catch (e) {
-                        return legacyCopyText(text);
-                    }
-                }
-                return legacyCopyText(text);
-            }
-
-            function createTipController(tipEl, durationMs) {
-                let timer = 0;
-                let lastMessage = '';
-                return function showTip(controlEl, success, message) {
-                    clearTimeout(timer);
-                    const announced = message === lastMessage ? message + '\u00A0' : message;
-                    lastMessage = announced;
-                    if (controlEl) {
-                        delete controlEl.dataset.copied;
-                        delete controlEl.dataset.failed;
-                        controlEl.dataset[success ? 'copied' : 'failed'] = '';
-                    }
-                    if (tipEl) {
-                        tipEl.textContent = announced;
-                        tipEl.setAttribute('data-state', success ? 'copied' : 'failed');
-                        tipEl.setAttribute('data-visible', 'true');
-                    }
-                    timer = setTimeout(() => {
-                        if (controlEl) {
-                            delete controlEl.dataset.copied;
-                            delete controlEl.dataset.failed;
-                        }
-                        if (tipEl) {
-                            tipEl.removeAttribute('data-visible');
-                            tipEl.removeAttribute('data-state');
-                            tipEl.textContent = '';
-                        }
-                    }, durationMs);
-                };
-            }
-
-            let contactStatusTimer = 0;
-            let lastContactStatus = '';
-            function showContactStatus(message, isError) {
-                const statusEl = document.getElementById('contact-email-status');
-                if (!statusEl) return;
-                clearTimeout(contactStatusTimer);
-                const announced = message === lastContactStatus ? message + '\u00A0' : message;
-                lastContactStatus = announced;
-                statusEl.textContent = announced;
-                statusEl.className = 'contact-status-msg mt-4 text-sm font-medium ' +
-                    (isError ? 'text-red-700' : 'text-emerald-700');
-                statusEl.setAttribute('data-visible', 'true');
-                contactStatusTimer = setTimeout(() => {
-                    statusEl.removeAttribute('data-visible');
-                    statusEl.textContent = '';
-                }, 6000);
-            }
-
-            // ===== SIDEBAR FOOTER =====
-            const sidebarFooter = document.getElementById('sidebar-footer');
-            if (sidebarFooter && p) {
-                sidebarFooter.innerHTML = `
-                    <div class="flex justify-center space-x-4">
-                        <a href="${p.github}" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile" class="p-1 text-gray-500 hover:text-gray-900 transition-colors transform hover:scale-110">
-                            <i class="ph-fill ph-github-logo text-2xl" aria-hidden="true"></i>
-                        </a>
-                        <a href="${p.linkedin}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile" class="p-1 text-gray-500 hover:text-blue-600 transition-colors transform hover:scale-110">
-                            <i class="ph-fill ph-linkedin-logo text-2xl" aria-hidden="true"></i>
-                        </a>
-                        <span class="copy-wrap">
-                            <a id="sidebar-email-link" href="mailto:${p.email}" aria-label="Send email to ${p.email}" title="Email ${p.email}" class="p-1 text-gray-500 hover:text-red-500 transition-colors transform hover:scale-110">
-                                <i class="ph-fill ph-envelope text-2xl" aria-hidden="true"></i>
-                            </a>
-                            <span id="sidebar-email-tip" class="copy-tip" role="status"></span>
-                        </span>
-                    </div>
-                    <p class="text-xs text-center text-gray-500 mt-4">&copy; ${new Date().getFullYear()} ${p.name}</p>
-                `;
-                const sidebarEmailLink = document.getElementById('sidebar-email-link');
-                const sidebarEmailTip = document.getElementById('sidebar-email-tip');
-                const showSidebarTip = createTipController(sidebarEmailTip, 2200);
-                if (sidebarEmailLink) {
-                    sidebarEmailLink.addEventListener('click', async () => {
-                        const ok = await copyTextSafe(p.email);
-                        showSidebarTip(null, ok, ok ? 'Copied email' : 'Copy failed');
-                        showContactStatus(
-                            ok
-                                ? `Copied ${p.email} to clipboard — opening your mail app, or use Open in Gmail above.`
-                                : `Opening mail app for ${p.email} — or use Open in Gmail above.`,
-                            false
-                        );
-                    });
-                }
-            }
-
-            // ===== HERO SECTION =====
-            const heroContent = document.getElementById('hero-content');
-            if (heroContent && p) {
-                const techStackHtml = (portfolioData.heroTechStack || []).map(tech =>
-                    `<i class="${tech.iconClass} tech-stack-icon text-3xl md:text-4xl transition-colors" data-hover-color="${tech.hoverColor}" title="${tech.name}" aria-label="${tech.name}"></i>`
-                ).join('');
-
-                heroContent.innerHTML = `
-                    <div class="inline-block p-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 mb-4 animate-float">
-                        <div class="bg-white rounded-full p-2">
-                            <img src="${p.avatar}" alt="${p.name}"
-                                class="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-xl"
-                                onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27 viewBox=%270 0 160 160%27%3E%3Crect fill=%27%234F46E5%27 width=%27160%27 height=%27160%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2760%27 fill=%27white%27%3E${p.name.charAt(0)}%3C/text%3E%3C/svg%3E'">
-                        </div>
-                    </div>
-
-                    <p class="text-sm md:text-base tracking-[0.45em] text-indigo-600 font-semibold mb-3">ヨセディ</p>
-                    <h1 class="text-4xl sm:text-5xl md:text-5xl lg:text-7xl font-extrabold tracking-tight text-gray-900 mb-4">
-                        ${p.heroHeading}
-                    </h1>
-
-                    <p class="text-lg sm:text-xl md:text-2xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                        ${p.heroDescription}
-                    </p>
-
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                        <a href="#projects" data-section="projects"
-                            class="w-full sm:w-auto px-8 py-4 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 hover:-translate-y-1 hover:shadow-xl transition-all flex items-center justify-center gap-2 group">
-                            View Projects
-                            <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
-                        </a>
-                        <a href="#contact" data-section="contact"
-                            class="w-full sm:w-auto px-8 py-4 bg-white text-gray-800 border border-gray-200 rounded-xl font-semibold shadow-sm hover:border-indigo-200 hover:bg-indigo-50 hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
-                            Contact Me
-                            <i class="ph-bold ph-paper-plane-right" aria-hidden="true"></i>
-                        </a>
-                    </div>
-
-                    <div class="pt-12 opacity-80 grayscale hover:grayscale-0 transition-all duration-500">
-                        <p class="text-sm font-medium text-gray-500 mb-4 uppercase tracking-widest">Tech Stack</p>
-                        <div class="flex flex-wrap justify-center gap-6 md:gap-10 items-center">
-                            ${techStackHtml}
-                        </div>
-                    </div>
-                `;
-            }
-
-            // ===== ABOUT SECTION =====
-            const aboutContent = document.getElementById('about-content');
-            if (aboutContent && portfolioData.about) {
-                const a = portfolioData.about;
-                const paragraphsHtml = a.paragraphs.map((para, i) =>
-                    `<p class="${i === 0 ? 'text-lg text-gray-600 leading-relaxed' : 'text-gray-600'}">${para}</p>`
-                ).join('');
-
-                const highlightsHtml = a.highlights.map(h => `
-                    <div class="flex items-start gap-3 p-4 bg-gray-50 rounded-lg">
-                        <div class="p-2 ${h.iconColor} rounded-md">
-                            <i class="${h.icon} text-xl" aria-hidden="true"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-gray-900">${h.title}</h3>
-                            <p class="text-sm text-gray-500">${h.subtitle}</p>
-                        </div>
-                    </div>
-                `).join('');
-
-                const factsHtml = a.quickFacts.map(fact => `
-                    <li class="flex items-center gap-3 text-gray-700">
-                        <i class="ph-bold ph-check-circle text-green-500 shrink-0" aria-hidden="true"></i>
-                        <span>${fact}</span>
-                    </li>
-                `).join('');
-
-                aboutContent.innerHTML = `
-                    <div class="space-y-6 animate-on-scroll">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-600 text-sm font-semibold mb-2">
-                            <i class="ph-fill ph-user" aria-hidden="true"></i> About Me
-                        </div>
-                        <h2 class="text-4xl font-bold text-gray-900 leading-tight">${a.heading}</h2>
-                        ${paragraphsHtml}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-                            ${highlightsHtml}
-                        </div>
-                    </div>
-
-                    <div class="relative animate-on-scroll delay-200">
-                        <div class="absolute -inset-4 bg-gradient-to-r from-indigo-500 to-pink-500 rounded-2xl opacity-20 blur-lg transform rotate-2"></div>
-                        <div class="relative bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
-                            <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
-                                <i class="ph-fill ph-sparkle text-yellow-500" aria-hidden="true"></i> Quick Facts
-                            </h3>
-                            <ul class="space-y-3">${factsHtml}</ul>
-                            <div class="mt-8 pt-6 border-t border-gray-100 text-center">
-                                <p class="text-sm text-gray-500 italic">${p.quote}</p>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
-
-            // ===== GITHUB STATS =====
-            const githubContainer = document.getElementById('github-stats-container');
-            if (githubContainer && p && p.githubUsername) {
-                const u = p.githubUsername;
-                githubContainer.innerHTML = `
-                    <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
-                        <img src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/3-stats.svg"
-                            alt="GitHub Stats" class="max-w-full h-auto"
-                            onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full text-gray-400\'><i class=\'ph ph-github-logo text-4xl\'></i><span class=\'ml-2\'>Stats unavailable</span></div>'">
-                    </div>
-                    <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
-                        <img src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/1-repos-per-language.svg"
-                            alt="Top Languages" class="max-w-full h-auto"
-                            onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full text-gray-400\'><i class=\'ph ph-code text-4xl\'></i><span class=\'ml-2\'>Languages unavailable</span></div>'">
-                    </div>
-                    <div class="md:col-span-2 bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
-                        <img src="https://streak-stats.demolab.com/?user=${u}&theme=transparent&fire=EC4899&ring=4F46E5&currStreakLabel=4F46E5&hide_border=true"
-                            alt="GitHub Streak" class="max-w-full h-auto"
-                            onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full text-gray-400\'><i class=\'ph ph-fire text-4xl\'></i><span class=\'ml-2\'>Streak unavailable</span></div>'">
-                    </div>
-                `;
-            }
-
-            // ===== LEARNING SECTION =====
-            const learningContainer = document.getElementById('learning-container');
-            if (learningContainer && portfolioData.learning) {
-                const learningAccentMap = {
-                    indigo: 'hover:border-l-indigo-500',
-                    pink: 'hover:border-l-pink-500',
-                    amber: 'hover:border-l-amber-500'
-                };
-                learningContainer.innerHTML = '';
-                portfolioData.learning.forEach(item => {
-                    const div = document.createElement('div');
-                    const accentHover = learningAccentMap[item.accentColor] || 'hover:border-l-indigo-500';
-                    div.className = `bg-white p-6 rounded-xl border border-gray-100 border-l-4 border-l-transparent ${accentHover} shadow-sm transition-all`;
-                    div.innerHTML = `
-                        <h3 class="text-xl font-bold text-gray-800 mb-2">${item.title}</h3>
-                        <p class="text-gray-600 text-sm">${item.description}</p>
-                    `;
-                    learningContainer.appendChild(div);
-                });
-            }
-
-            // ===== CONTACT SECTION =====
-            const contactContent = document.getElementById('contact-content');
-            if (contactContent && p) {
-                const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(p.email)}`;
-                contactContent.innerHTML = `
-                    <div class="inline-block p-4 rounded-full bg-indigo-50 text-indigo-600 mb-6">
-                        <i class="ph-duotone ph-paper-plane-tilt text-4xl" aria-hidden="true"></i>
-                    </div>
-                    <h2 class="text-4xl md:text-5xl font-bold mb-6">Let's <span class="text-gradient">Collaborate</span></h2>
-                    <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-                        Have a project in mind or just want to chat about tech? I'm always open to new connections and opportunities.
-                    </p>
-                    <div class="mb-7 inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 shadow-sm max-w-full">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Email</span>
-                        <span id="contact-email-text" class="font-mono text-sm sm:text-base font-semibold text-gray-900 select-all break-all">${p.email}</span>
-                        <span class="copy-wrap">
-                            <button type="button" id="copy-email-btn"
-                                class="copy-button px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                                command="--copy" commandfor="contact-email-text"
-                                aria-label="Copy email address ${p.email}">
-                                <i class="ph-bold ph-copy icon-copy" aria-hidden="true"></i>
-                                <i class="ph-bold ph-check icon-check" aria-hidden="true"></i>
-                                <span>Copy</span>
-                            </button>
-                            <span id="copy-email-tip" class="copy-tip" role="status"></span>
-                        </span>
-                    </div>
-                    <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-3 sm:gap-4">
-                        <a id="contact-mailto-link" href="mailto:${p.email}"
-                            class="contact-action px-7 py-3.5 bg-gray-900 text-white rounded-xl font-semibold shadow-lg hover:bg-gray-800 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
-                            <i class="ph-bold ph-envelope-simple" aria-hidden="true"></i>
-                            Send Email
-                        </a>
-                        <a id="contact-gmail-link" href="${gmailComposeUrl}" target="_blank" rel="noopener noreferrer"
-                            class="contact-action px-7 py-3.5 bg-white text-gray-900 border border-gray-200 rounded-xl font-semibold shadow-md hover:border-indigo-300 hover:text-indigo-700 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
-                            <i class="ph-bold ph-paper-plane-tilt text-indigo-600" aria-hidden="true"></i>
-                            Open in Gmail
-                        </a>
-                        <a href="${p.linkedin}" target="_blank" rel="noopener noreferrer"
-                            class="contact-action px-7 py-3.5 bg-[#0077b5] text-white rounded-xl font-semibold shadow-lg hover:bg-[#006097] hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
-                            <i class="ph-bold ph-linkedin-logo" aria-hidden="true"></i>
-                            Connect on LinkedIn
-                        </a>
-                    </div>
-                    <p id="contact-email-status" role="status" class="contact-status-msg mt-4 text-sm font-medium text-emerald-700"></p>
-                `;
-
-                const emailTextEl = document.getElementById('contact-email-text');
-                const copyBtn = document.getElementById('copy-email-btn');
-                const copyTipEl = document.getElementById('copy-email-tip');
-                const mailtoLink = document.getElementById('contact-mailto-link');
-                const showCopyTip = createTipController(copyTipEl, 2200);
-
-                async function handleCopyEmail() {
-                    const value = emailTextEl ? emailTextEl.textContent.trim() : p.email;
-                    const ok = await copyTextSafe(value);
-                    showCopyTip(copyBtn, ok, ok ? 'Copied' : 'Failed to copy');
-                    if (ok) {
-                        showContactStatus(`Copied ${value} to clipboard.`, false);
-                    } else {
-                        showContactStatus(`Copy failed — please select ${value} manually.`, true);
-                    }
-                }
-
-                if ('CommandEvent' in window && emailTextEl) {
-                    emailTextEl.addEventListener('command', (e) => {
-                        if (e.command === '--copy') handleCopyEmail();
-                    });
-                } else if (copyBtn) {
-                    copyBtn.addEventListener('click', handleCopyEmail);
-                }
-
-                if (mailtoLink) {
-                    mailtoLink.addEventListener('click', async () => {
-                        const ok = await copyTextSafe(p.email);
-                        showCopyTip(copyBtn, ok, ok ? 'Copied' : 'Failed to copy');
-                        showContactStatus(
-                            ok
-                                ? `Copied ${p.email} to clipboard — opening your mail app, or use Open in Gmail above.`
-                                : `Opening mail app for ${p.email} — or use Open in Gmail above.`,
-                            false
-                        );
-                    });
-                }
-            }
-
-            // ===== LINKEDIN CTA =====
-            const linkedinCta = document.getElementById('linkedin-cta');
-            if (linkedinCta && p) {
-                linkedinCta.innerHTML = `
-                    <i class="ph-fill ph-linkedin-logo text-6xl text-white/90" aria-hidden="true"></i>
-                    <div>
-                        <h3 class="text-2xl md:text-3xl font-bold text-white mb-2">Connect on LinkedIn</h3>
-                        <p class="text-blue-100 max-w-lg mx-auto">
-                            View my full work history, endorsements, and professional network.
-                        </p>
-                    </div>
-                    <a href="${p.linkedin}" target="_blank" rel="noopener noreferrer"
-                        class="linkedin-cta-btn flex items-center gap-2 mt-4">
-                        View Full Profile <i class="ph-bold ph-arrow-right" aria-hidden="true"></i>
+            const links = [];
+            if (proj.repoLink && proj.repoLink !== '#') {
+                links.push(`
+                    <a href="${escapeHtml(proj.repoLink)}" target="_blank" rel="noopener noreferrer" class="ink-btn ink-btn-dark ink-btn-sm">
+                        <i class="ph-bold ph-github-logo" aria-hidden="true"></i>
+                        Source Code
                     </a>
-                `;
+                `);
+            }
+            if (proj.secondaryLink && proj.secondaryLink !== '#') {
+                links.push(`
+                    <a href="${escapeHtml(proj.secondaryLink)}" target="_blank" rel="noopener noreferrer" class="ink-btn ink-btn-white ink-btn-sm">
+                        <i class="ph-bold ph-code" aria-hidden="true"></i>
+                        ${escapeHtml(proj.secondaryLinkText || 'More Code')}
+                    </a>
+                `);
+            }
+            if (proj.liveLink && proj.liveLink !== '#') {
+                links.push(`
+                    <a href="${escapeHtml(proj.liveLink)}" target="_blank" rel="noopener noreferrer" class="ink-btn ink-btn-primary ink-btn-sm">
+                        <i class="ph-bold ph-arrow-up-right" aria-hidden="true"></i>
+                        ${escapeHtml(proj.liveLinkText || 'Live Demo')}
+                    </a>
+                `);
             }
 
-            const skillsContainer = document.getElementById('skills-container');
-            const certsContainer = document.getElementById('certifications-container');
-
-            // Set Projects GitHub link
-            const projectsGithubLink = document.getElementById('projects-github-link');
-            if (projectsGithubLink && p) {
-                projectsGithubLink.href = p.github + '?tab=repositories';
-            }
-
-            // Render Skills
-            if (skillsContainer && portfolioData.skills) {
-                skillsContainer.innerHTML = ''; // Clear fallback
-                Object.entries(portfolioData.skills).forEach(([category, skills]) => {
-                    const categoryDiv = document.createElement('div');
-                    categoryDiv.className = 'bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow';
-
-                    const title = document.createElement('h3');
-                    title.className = 'font-bold text-gray-800 mb-4 flex items-center gap-2';
-                    // Simple icon mapping based on category name
-                    let iconClass = 'ph-star';
-                    let iconColor = 'text-indigo-500';
-                    if (category.includes('Languages')) { iconClass = 'ph-code-block'; iconColor = 'text-indigo-500'; }
-                    else if (category.includes('Frameworks')) { iconClass = 'ph-stack'; iconColor = 'text-pink-500'; }
-                    else if (category.includes('Cloud') || category.includes('DevOps')) { iconClass = 'ph-cloud'; iconColor = 'text-blue-500'; }
-                    else if (category.includes('Databases')) { iconClass = 'ph-database'; iconColor = 'text-amber-500'; }
-
-                    title.innerHTML = `<i class="ph-fill ${iconClass} ${iconColor}"></i> ${category}`;
-
-                    const skillList = document.createElement('div');
-                    skillList.className = 'flex flex-wrap gap-4';
-
-                    skills.forEach(skill => {
-                        const img = document.createElement('img');
-                        img.src = skill.icon;
-                        img.alt = skill.name;
-                        img.className = 'w-10 h-10 hover:scale-110 transition-transform';
-                        img.title = skill.name;
-                        // Add error handling for missing icons
-                        img.onerror = function () {
-                            this.style.display = 'none';
-                            const span = document.createElement('span');
-                            span.textContent = skill.name;
-                            span.className = 'px-3 py-1 bg-gray-100 rounded text-sm font-medium';
-                            skillList.insertBefore(span, this);
-                        };
-                        skillList.appendChild(img);
-                    });
-
-                    categoryDiv.appendChild(title);
-                    categoryDiv.appendChild(skillList);
-                    skillsContainer.appendChild(categoryDiv);
-                });
-            }
-
-            // Render Certifications
-            if (certsContainer && portfolioData.certifications) {
-                certsContainer.innerHTML = '';
-                const initialShowCount = 6;
-                let showingAll = false;
-                let activeCertCategory = 'all';
-
-                // Auto-categorize certificate based on name and issuer
-                function getCertCategory(cert) {
-                    if (cert.category) return cert.category;
-
-                    const name = (cert.name || '').toLowerCase();
-                    const issuer = (cert.issuer || '').toLowerCase();
-                    const combined = name + ' ' + issuer;
-
-                    // Security keywords first so "Gemini for Security Engineers" maps to security
-                    if (combined.match(/\b(security|cybersecurity|cyber|threat|hacker|ethical hack|defense|endpoint|vulnerability|penetration|firewall)\b/)) {
-                        return 'security';
-                    }
-                    // AI/ML / Data / Simulation keywords
-                    if (combined.match(/\b(ai|artificial intelligence|machine learning|ml|deep learning|neural|nlp|generative|gemini|llm|transformer|data science|data analytics|tensorflow|pytorch|openusd|omniverse)\b/)) {
-                        return 'ai-ml';
-                    }
-                    // Programming keywords
-                    if (combined.match(/\b(python|javascript|java|c\+\+|programming|developer|coding|code|essentials|react|node|typescript)\b/)) {
-                        return 'programming';
-                    }
-                    // Cloud & Infrastructure keywords
-                    if (combined.match(/\b(cloud|gcp|aws|azure|google cloud|kubernetes|docker|devops|infrastructure|linux|red hat|network|networking|packet tracer|iot)\b/)) {
-                        return 'cloud';
-                    }
-
-                    return 'cloud';
-                }
-
-                function hasValidVerifyLink(link) {
-                    return link && link !== '#' && !link.endsWith('?id');
-                }
-
-                // Function to render certifications by category & expansion state
-                function renderCertifications(showAll = showingAll, category = activeCertCategory) {
-                    showingAll = showAll;
-                    activeCertCategory = category;
-                    certsContainer.innerHTML = '';
-
-                    const matching = category === 'all'
-                        ? portfolioData.certifications
-                        : portfolioData.certifications.filter(cert => getCertCategory(cert) === category);
-
-                    const certificationsToShow = (category === 'all' && !showAll)
-                        ? matching.slice(0, initialShowCount)
-                        : matching;
-
-                    certificationsToShow.forEach((cert, index) => {
-                        const card = document.createElement('div');
-                        card.className = 'certification-card cert-card group';
-                        card.dataset.category = getCertCategory(cert);
-
-                        if (!prefersReducedMotion) {
-                            card.style.animation = 'flipIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards';
-                            card.style.animationDelay = `${Math.min(index, 11) * 0.03}s`;
-                        }
-
-                        const verifyHtml = hasValidVerifyLink(cert.link)
-                            ? `<a href="${cert.link}" target="_blank" rel="noopener noreferrer" class="cert-link">Verify <i class="ph-bold ph-arrow-up-right" aria-hidden="true"></i></a>`
-                            : `<span class="text-xs text-gray-400">Issued credential</span>`;
-
-                        card.innerHTML = `
-                            <div>
-                                <div class="cert-issuer">
-                                    <i class="ph-fill ph-certificate text-indigo-500" aria-hidden="true"></i>
-                                    ${cert.issuer}
-                                </div>
-                                <h3 class="cert-name">${cert.name}</h3>
+            return `
+                <article class="ink-card quest-card" data-category="${escapeHtml(proj.category)}">
+                    <div class="quest-top">
+                        <div>
+                            <div class="quest-meta">
+                                <span class="quest-code">${escapeHtml(proj.code)}</span>
+                                <span class="quest-domain">${escapeHtml(proj.categoryLabel)}</span>
+                                <span class="quest-year">${escapeHtml(proj.year)}</span>
                             </div>
-                            <div class="cert-meta">
-                                <span>${cert.date}</span>
-                                ${verifyHtml}
-                            </div>
-                        `;
-                        certsContainer.appendChild(card);
-                    });
+                            <h3 class="quest-title">${escapeHtml(proj.title)}</h3>
+                            <p class="quest-tagline">${escapeHtml(proj.tagline)}</p>
+                        </div>
+                    </div>
 
-                    // Update or add the show more/less button
-                    let showMoreBtn = document.getElementById('show-more-certifications');
-                    if (!showMoreBtn) {
-                        showMoreBtn = document.createElement('button');
-                        showMoreBtn.type = 'button';
-                        showMoreBtn.id = 'show-more-certifications';
-                        showMoreBtn.className = 'show-more-btn mx-auto mt-8 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2';
-                        showMoreBtn.dataset.noTransform = 'true';
-                        certsContainer.parentNode.insertBefore(showMoreBtn, certsContainer.nextSibling);
+                    <div class="quest-ps-grid">
+                        <div class="ps-box ps-problem">
+                            <p class="ps-label"><i class="ph-bold ph-warning-circle" aria-hidden="true"></i> The Problem</p>
+                            <p class="ps-text">${escapeHtml(proj.problem)}</p>
+                        </div>
+                        <div class="ps-box ps-solution">
+                            <p class="ps-label"><i class="ph-bold ph-wrench" aria-hidden="true"></i> Solution Built</p>
+                            <p class="ps-text">${escapeHtml(proj.solution)}</p>
+                        </div>
+                    </div>
 
-                        transformGuardian.observe(showMoreBtn, {
-                            attributes: true,
-                            attributeFilter: ['style', 'class'],
-                            attributeOldValue: true
-                        });
-                    }
+                    <div class="quest-footer">
+                        <div class="outcome-list">${outcomesHtml}</div>
+                        <div class="quest-links">${links.join('')}</div>
+                    </div>
 
-                    const remainingCount = portfolioData.certifications.length - initialShowCount;
-
-                    if (category === 'all' && portfolioData.certifications.length > initialShowCount) {
-                        showMoreBtn.style.display = 'flex';
-                        if (showAll) {
-                            showMoreBtn.innerHTML = `<i class="ph-bold ph-caret-up" aria-hidden="true"></i> Show Less`;
-                        } else {
-                            showMoreBtn.innerHTML = `<i class="ph-bold ph-caret-down" aria-hidden="true"></i> Show All (${remainingCount} more)`;
-                        }
-
-                        showMoreBtn.onclick = () => {
-                            renderCertifications(!showingAll, 'all');
-                            showMoreBtn.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
-                        };
-                    } else {
-                        showMoreBtn.style.display = 'none';
-                    }
-                }
-
-                window.filterCertifications = function (category) {
-                    renderCertifications(showingAll, category || 'all');
-                };
-
-                // Initial render
-                renderCertifications(false, 'all');
-            }
-
-            // Render Experience
-            const expContainer = document.getElementById('experience-container');
-            if (expContainer && portfolioData.experience) {
-                expContainer.innerHTML = '';
-                portfolioData.experience.forEach(exp => {
-                    const item = document.createElement('div');
-                    item.className = 'relative pl-8 pb-8 border-l border-gray-200 last:pb-0 last:border-l-0';
-
-                    item.innerHTML = `
-                <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-indigo-600 ring-4 ring-indigo-50"></div>
-                <div class="mb-1 text-sm text-indigo-600 font-semibold">${exp.period}</div>
-                <h3 class="text-xl font-bold text-gray-900">${exp.role}</h3>
-                <div class="text-gray-600 font-medium mb-2">${exp.company} · ${exp.location}</div>
-                <p class="text-gray-600 text-sm leading-relaxed">${exp.description}</p>
+                    <details class="quest-details">
+                        <summary>Architecture &amp; stack (${(proj.architecture || []).length} notes · ${(proj.techStack || []).length} tools)</summary>
+                        <div class="quest-details-body">
+                            ${archItemsHtml ? `<ul class="arch-list">${archItemsHtml}</ul>` : ''}
+                            <div class="stack-row">${stackHtml}</div>
+                        </div>
+                    </details>
+                </article>
             `;
-                    expContainer.appendChild(item);
-                });
-            }
+        }).join('');
 
-            // Render Education
-            const eduContainer = document.getElementById('education-container');
-            if (eduContainer && portfolioData.education) {
-                eduContainer.innerHTML = '';
-                portfolioData.education.forEach(edu => {
-                    const item = document.createElement('div');
-                    item.className = 'bg-white p-6 rounded-xl border border-gray-100 border-l-4 border-l-transparent hover:border-l-indigo-500 shadow-sm transition-all mb-4';
-
-                    item.innerHTML = `
-                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-2">
-                    <div class="min-w-0">
-                         <h3 class="text-xl font-bold text-gray-800">${edu.school}</h3>
-                         <p class="text-base font-semibold text-gray-700">${edu.degree}</p>
-                    </div>
-                    <span class="self-start text-sm font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full whitespace-nowrap shrink-0">${edu.period}</span>
-                </div>
-                <p class="text-gray-600 text-sm">${edu.description}</p>
-            `;
-                    eduContainer.appendChild(item);
-                });
-            }
-
-            // Render Projects
-            const projectsContainer = document.getElementById('projects-container');
-            if (projectsContainer && portfolioData.projects) {
-                projectsContainer.innerHTML = '';
-                portfolioData.projects.forEach(project => {
-                    const card = document.createElement('div');
-                    card.className = 'project-card group animate-on-scroll';
-
-                    // Tech Stack Tags
-                    const techStackHtml = project.techStack.map(tech =>
-                        `<span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">${tech}</span>`
-                    ).join('');
-
-                    // Links
-                    let linkHtml = '';
-                    if (project.liveLink && project.liveLink !== '#') {
-                        linkHtml += `<a href="${project.liveLink}" target="_blank" rel="noopener noreferrer" class="btn btn-outline text-sm text-indigo-600 border-indigo-200 hover:bg-indigo-50 mr-2">
-                                     <i class="ph-bold ph-eye mr-2" aria-hidden="true"></i> ${project.liveLinkText || 'Live Demo'}
-                                  </a>`;
-                    } else if (project.liveLinkText) {
-                        linkHtml += `<span class="text-xs text-gray-500 italic mr-2">${project.liveLinkText}</span>`;
-                    }
-
-                    if (project.repoLink && project.repoLink !== '#') {
-                        linkHtml += `<a href="${project.repoLink}" target="_blank" rel="noopener noreferrer" class="btn btn-primary text-sm">
-                                    <i class="ph-bold ph-github-logo mr-2" aria-hidden="true"></i> Code
-                                 </a>`;
-                    }
-
-                    let imageHtml = '';
-                    if (project.image) {
-                        imageHtml = `<img src="${project.image}" alt="${project.title}" class="w-full h-64 object-cover object-top hover:scale-105 transition-transform duration-500">`;
-                    } else if (project.title.includes('GiziSehat')) {
-                        // Mobile App UI for GiziSehat (Teal/Green Gradient)
-                        imageHtml = `
-                    <div class="bg-gradient-to-br from-teal-400 to-emerald-500 h-64 relative overflow-hidden group-hover:scale-105 transition-transform duration-500 flex items-center justify-center">
-                        <!-- Abstract Phone Frame -->
-                        <div class="w-32 h-56 bg-white rounded-[2rem] border-4 border-white shadow-xl transform rotate-[-5deg] translate-y-4 overflow-hidden flex flex-col relative">
-                            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-12 h-4 bg-white rounded-b-xl z-20"></div>
-                            <div class="bg-teal-50 p-3 pt-6 flex items-center gap-2">
-                                <div class="w-8 h-8 bg-teal-100 rounded-full flex items-center justify-center text-teal-600 text-xs"><i class="ph-bold ph-user"></i></div>
-                                <div class="flex-1">
-                                    <div class="h-2 w-12 bg-gray-200 rounded mb-1"></div>
-                                    <div class="h-1.5 w-8 bg-gray-100 rounded"></div>
-                                </div>
-                            </div>
-                            <div class="p-3 space-y-2 bg-white flex-1">
-                                <div class="h-16 bg-teal-50 rounded-xl p-2 flex items-center gap-2">
-                                     <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-orange-400"><i class="ph-fill ph-carrot"></i></div>
-                                     <div class="flex-1 space-y-1">
-                                         <div class="h-2 w-10 bg-gray-200 rounded"></div>
-                                         <div class="h-1.5 w-16 bg-gray-100 rounded"></div>
-                                     </div>
-                                </div>
-                                <div class="h-16 bg-blue-50 rounded-xl p-2 flex items-center gap-2">
-                                     <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-blue-400"><i class="ph-fill ph-drop"></i></div>
-                                     <div class="flex-1 space-y-1">
-                                         <div class="h-2 w-10 bg-gray-200 rounded"></div>
-                                         <div class="h-1.5 w-12 bg-gray-100 rounded"></div>
-                                     </div>
-                                </div>
-                                <div class="h-20 bg-gray-50 rounded-xl mt-2 p-2 relative overflow-hidden">
-                                     <div class="absolute bottom-0 left-0 right-0 h-8 bg-emerald-100/50"></div>
-                                     <div class="flex items-end justify-between h-full px-1 pb-1 gap-1">
-                                         <div class="w-1 bg-emerald-300 h-4 rounded-t"></div>
-                                         <div class="w-1 bg-emerald-300 h-6 rounded-t"></div>
-                                         <div class="w-1 bg-emerald-300 h-3 rounded-t"></div>
-                                         <div class="w-1 bg-emerald-500 h-8 rounded-t"></div>
-                                         <div class="w-1 bg-emerald-300 h-5 rounded-t"></div>
-                                     </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="absolute top-10 right-8 bg-white/90 backdrop-blur-md p-2 rounded-lg rounded-bl-none shadow-lg transform rotate-[5deg] animate-bounce-slow">
-                            <div class="flex items-center gap-1.5 text-xs font-bold text-teal-600">
-                                <i class="ph-fill ph-sparkle"></i> AI Analysis
-                            </div>
-                        </div>
-                    </div>`;
-                    } else if (project.title.includes('Exam Inventory')) {
-                        // Dashboard UI for Exam Inventory
-                        imageHtml = `
-                    <div class="mock-browser transform group-hover:scale-105 transition-transform duration-500">
-                        <div class="mock-browser-header">
-                            <div class="mock-browser-dot red"></div>
-                            <div class="mock-browser-dot yellow"></div>
-                            <div class="mock-browser-dot green"></div>
-                        </div>
-                        <div class="mock-browser-content h-64 bg-slate-50 relative overflow-hidden flex">
-                             <div class="w-1/4 h-full bg-white border-r border-gray-200 flex flex-col p-3 gap-3 z-10">
-                                 <div class="flex items-center gap-2 mb-2">
-                                     <div class="h-6 w-6 bg-pink-600 rounded flex items-center justify-center text-white text-[10px] font-bold">E</div>
-                                     <div class="h-2 w-12 bg-gray-200 rounded"></div>
-                                 </div>
-                                 <div class="h-2 w-16 bg-pink-100 rounded"></div>
-                                 <div class="h-2 w-14 bg-gray-100 rounded"></div>
-                                 <div class="h-2 w-14 bg-gray-100 rounded"></div>
-                                 <div class="h-2 w-12 bg-gray-100 rounded"></div>
-                             </div>
-                             <div class="flex-1 p-4 space-y-3 z-10">
-                                 <div class="h-4 w-1/3 bg-gray-200 rounded mb-4"></div>
-                                 <div class="grid grid-cols-3 gap-2">
-                                      <div class="h-16 bg-white border border-gray-100 rounded p-2 flex flex-col justify-between">
-                                          <div class="h-6 w-6 bg-blue-50 rounded-full text-blue-500 flex items-center justify-center"><i class="ph-bold ph-files"></i></div>
-                                          <div class="h-2 w-8 bg-gray-100 rounded"></div>
-                                      </div>
-                                      <div class="h-16 bg-white border border-gray-100 rounded p-2 flex flex-col justify-between">
-                                          <div class="h-6 w-6 bg-yellow-50 rounded-full text-yellow-500 flex items-center justify-center"><i class="ph-bold ph-download"></i></div>
-                                          <div class="h-2 w-8 bg-gray-100 rounded"></div>
-                                      </div>
-                                      <div class="h-16 bg-white border border-gray-100 rounded p-2 flex flex-col justify-between">
-                                           <div class="h-6 w-6 bg-red-50 rounded-full text-red-500 flex items-center justify-center"><i class="ph-bold ph-warning"></i></div>
-                                          <div class="h-2 w-8 bg-gray-100 rounded"></div>
-                                      </div>
-                                 </div>
-                                 <div class="h-24 bg-white border border-gray-100 rounded mt-2 p-2">
-                                     <div class="flex gap-2 mb-2">
-                                         <div class="h-8 w-8 bg-gray-50 rounded-full"></div>
-                                         <div class="flex-1 space-y-1">
-                                             <div class="h-2 w-full bg-gray-100 rounded"></div>
-                                             <div class="h-2 w-2/3 bg-gray-100 rounded"></div>
-                                         </div>
-                                     </div>
-                                 </div>
-                             </div>
-                        </div>
-                    </div>`;
-                    } else if (project.title.includes('Integrated Inventory')) {
-                        // Dashboard UI for Integrated Inventory (Blue Theme)
-                        imageHtml = `
-                    <div class="mock-browser transform group-hover:scale-105 transition-transform duration-500">
-                        <div class="mock-browser-header">
-                            <div class="mock-browser-dot red"></div>
-                            <div class="mock-browser-dot yellow"></div>
-                            <div class="mock-browser-dot green"></div>
-                        </div>
-                        <div class="mock-browser-content h-64 bg-slate-50 relative overflow-hidden flex flex-col p-4">
-                             <div class="flex gap-2 mb-4 w-full">
-                                 <div class="flex-1 h-12 bg-blue-400 rounded-lg shadow-sm flex flex-col justify-center px-2">
-                                     <div class="h-1 w-12 bg-blue-300 rounded mb-1"></div>
-                                     <div class="h-3 w-8 bg-white rounded"></div>
-                                 </div>
-                                 <div class="flex-1 h-12 bg-blue-400 rounded-lg shadow-sm flex flex-col justify-center px-2">
-                                     <div class="h-1 w-12 bg-blue-300 rounded mb-1"></div>
-                                     <div class="h-3 w-8 bg-white rounded"></div>
-                                 </div>
-                                 <div class="flex-1 h-12 bg-blue-400 rounded-lg shadow-sm flex flex-col justify-center px-2">
-                                     <div class="h-1 w-12 bg-blue-300 rounded mb-1"></div>
-                                     <div class="h-3 w-8 bg-white rounded"></div>
-                                 </div>
-                             </div>
-                             <div class="flex gap-4 flex-1 w-full">
-                                 <div class="flex-1 bg-white rounded-lg shadow-sm border border-gray-100 p-2 relative">
-                                     <div class="h-2 w-20 bg-gray-100 rounded mb-4"></div>
-                                     <div class="flex items-end gap-1 h-20 justify-around px-2">
-                                         <div class="w-2 bg-green-500 rounded-t" style="height: 30%"></div>
-                                         <div class="w-2 bg-green-500 rounded-t" style="height: 80%"></div>
-                                         <div class="w-2 bg-green-500 rounded-t" style="height: 40%"></div>
-                                         <div class="w-2 bg-green-500 rounded-t" style="height: 60%"></div>
-                                         <div class="w-2 bg-green-500 rounded-t" style="height: 20%"></div>
-                                     </div>
-                                 </div>
-                                 <div class="w-1/3 bg-white rounded-lg shadow-sm border border-gray-100 p-2 flex flex-col items-center">
-                                      <div class="h-2 w-16 bg-gray-100 rounded mb-2"></div>
-                                      <div class="h-16 w-16 rounded-full border-4 border-blue-400 border-r-yellow-400 border-b-pink-400"></div>
-                                 </div>
-                             </div>
-                        </div>
-                    </div>`;
-                    } else if (project.title.includes('Arknights') || project.title.includes('SNA')) {
-                        // Network Graph UI for SNA Project
-                        imageHtml = `
-                    <div class="bg-slate-900 h-64 relative overflow-hidden group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute inset-0 opacity-20">
-                            <svg width="100%" height="100%">
-                                <defs>
-                                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="0.5"/>
-                                    </pattern>
-                                </defs>
-                                <rect width="100%" height="100%" fill="url(#grid)" />
-                                <line x1="50%" y1="50%" x2="20%" y2="30%" stroke="#60a5fa" stroke-width="1" />
-                                <line x1="50%" y1="50%" x2="80%" y2="20%" stroke="#60a5fa" stroke-width="1" />
-                                <line x1="50%" y1="50%" x2="30%" y2="70%" stroke="#60a5fa" stroke-width="1" />
-                                <line x1="50%" y1="50%" x2="70%" y2="80%" stroke="#60a5fa" stroke-width="1" />
-                                <line x1="20%" y1="30%" x2="30%" y2="10%" stroke="#60a5fa" stroke-width="0.5" />
-                                <line x1="80%" y1="20%" x2="90%" y2="40%" stroke="#60a5fa" stroke-width="0.5" />
-                            </svg>
-                        </div>
-                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-blue-600/20 rounded-full blur-xl animate-pulse"></div>
-                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 bg-blue-500 rounded-full ring-4 ring-blue-500/30 z-10 shadow-[0_0_20px_rgba(59,130,246,0.8)]"></div>
-                        <div class="absolute top-[30%] left-[20%] w-4 h-4 bg-red-500 rounded-full shadow-lg shadow-red-500/50 z-10 animate-float"></div>
-                        <div class="absolute top-[20%] left-[80%] w-3 h-3 bg-green-500 rounded-full shadow-lg shadow-green-500/50 z-10 animate-float animation-delay-1000"></div>
-                        <div class="absolute top-[70%] left-[30%] w-5 h-5 bg-yellow-500 rounded-full shadow-lg shadow-yellow-500/50 z-10 animate-float animation-delay-2000"></div>
-                        <div class="absolute top-[80%] left-[70%] w-3 h-3 bg-purple-500 rounded-full shadow-lg shadow-purple-500/50 z-10 animate-float animation-delay-1500"></div>
-                        <div class="absolute top-[25%] left-[25%] text-[10px] text-red-300 font-mono opacity-80 backdrop-blur-sm bg-black/30 px-1.5 py-0.5 rounded border border-red-500/30">High Betweenness</div>
-                        <div class="absolute bottom-[25%] right-[25%] text-[10px] text-purple-300 font-mono opacity-80 backdrop-blur-sm bg-black/30 px-1.5 py-0.5 rounded border border-purple-500/30">Community A</div>
-                        <div class="absolute bottom-3 left-3 text-[11px] text-blue-200 font-mono bg-slate-950/80 backdrop-blur-sm px-2.5 py-1 rounded border border-blue-400/30 flex items-center gap-1.5 z-10">
-                            <i class="ph-bold ph-graph" aria-hidden="true"></i> Metrics: Centrality, Modularity
-                        </div>
-                    </div>`;
-                    } else if (project.title.includes('Skyrim')) {
-                        // Tactical Utility AI HUD preview
-                        imageHtml = `
-                    <div class="bg-slate-900 h-64 relative overflow-hidden group-hover:scale-105 transition-transform duration-500 p-5 flex flex-col justify-between text-slate-200">
-                        <div class="flex items-center justify-between text-[11px] font-mono text-amber-300">
-                            <span class="flex items-center gap-1.5"><i class="ph-bold ph-crosshair" aria-hidden="true"></i> UTILITY_AI_KERNEL</span>
-                            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/30">TICK: 0.50s</span>
-                        </div>
-                        <div class="space-y-2.5 my-auto font-mono text-xs">
-                            <div>
-                                <div class="flex justify-between text-[11px] mb-1"><span>TANK // SHIELD_ALLY</span><span class="text-emerald-400">0.91</span></div>
-                                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width: 91%"></div></div>
-                            </div>
-                            <div>
-                                <div class="flex justify-between text-[11px] mb-1"><span>ARCHER // FLANK_VANTAGE</span><span class="text-amber-300">0.78</span></div>
-                                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width: 78%"></div></div>
-                            </div>
-                            <div>
-                                <div class="flex justify-between text-[11px] mb-1"><span>SKIRMISHER // RETREAT</span><span class="text-sky-300">0.64</span></div>
-                                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-sky-400 rounded-full" style="width: 64%"></div></div>
-                            </div>
-                        </div>
-                        <div class="flex justify-between text-[10px] font-mono text-slate-400 border-t border-slate-800 pt-2">
-                            <span>SQUAD_STATE: COORDINATED</span>
-                            <span>PAPYRUS VM</span>
-                        </div>
-                    </div>`;
-                    } else if (project.title.includes('Carpet Analysis')) {
-                        // Computer Vision / Scanner UI
-                        imageHtml = `
-                    <div class="bg-indigo-900 h-64 relative overflow-hidden group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/fabric-of-squares.png')]"></div>
-                        <div class="absolute inset-4 border-2 border-indigo-500/30 rounded-lg flex items-center justify-center overflow-hidden">
-                            <div class="w-full h-full bg-gradient-to-br from-indigo-800 to-purple-900 opacity-50"></div>
-                            <div class="absolute text-indigo-300/20 text-7xl font-bold">CV</div>
-                        </div>
-                        <div class="absolute top-0 left-0 right-0 h-1 bg-cyan-400 shadow-[0_0_20px_rgba(34,211,238,1)] z-10 animate-scan"></div>
-                        <div class="absolute top-[25%] left-[18%] w-20 h-14 border-2 border-green-400 rounded bg-green-400/10 z-10 flex items-start justify-end p-1">
-                            <span class="bg-green-500 text-black text-[9px] font-bold px-1 rounded">PASS</span>
-                        </div>
-                        <div class="absolute bottom-[28%] right-[20%] w-24 h-16 border-2 border-red-500 rounded bg-red-500/10 z-10 flex items-start justify-start p-1">
-                             <span class="bg-red-500 text-white text-[9px] font-bold px-1 rounded">DEFECT: 98%</span>
-                        </div>
-                        <div class="absolute bottom-3 left-4 right-4 flex justify-between text-[10px] font-mono text-cyan-300">
-                             <div>PROCESSING_IMG_0492.JPG</div>
-                             <div>CONFIDENCE: 0.98</div>
-                        </div>
-                    </div>`;
-                    } else if (project.title.includes('NewNational') || project.isNew) {
-                        // E-Commerce Microservices UI
-                        imageHtml = `
-                    <div class="mock-browser transform group-hover:scale-105 transition-transform duration-500">
-                        <div class="mock-browser-header">
-                            <div class="mock-browser-dot red"></div>
-                            <div class="mock-browser-dot yellow"></div>
-                            <div class="mock-browser-dot green"></div>
-                        </div>
-                        <div class="mock-browser-content h-64 bg-slate-50 relative overflow-hidden flex flex-col p-4 gap-3">
-                             <div class="w-full bg-white rounded-lg border border-gray-100 px-3 py-2 flex items-center justify-between shadow-sm">
-                                 <div class="flex items-center gap-2">
-                                     <div class="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center"><i class="ph-bold ph-storefront text-xs"></i></div>
-                                     <span class="text-xs font-bold text-gray-700">Diamond Storefront</span>
-                                 </div>
-                                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">99.9% API</span>
-                             </div>
-                             <div class="grid grid-cols-3 gap-2.5 w-full flex-1">
-                                 <div class="bg-white rounded-lg border border-gray-100 p-2 flex flex-col justify-between shadow-sm">
-                                     <div class="h-14 rounded bg-indigo-50 flex items-center justify-center text-indigo-500"><i class="ph-duotone ph-television text-2xl"></i></div>
-                                     <div class="space-y-1"><div class="h-2 w-14 bg-gray-200 rounded"></div><div class="h-2 w-10 bg-indigo-200 rounded"></div></div>
-                                 </div>
-                                 <div class="bg-white rounded-lg border border-gray-100 p-2 flex flex-col justify-between shadow-sm">
-                                     <div class="h-14 rounded bg-pink-50 flex items-center justify-center text-pink-500"><i class="ph-duotone ph-speaker-hifi text-2xl"></i></div>
-                                     <div class="space-y-1"><div class="h-2 w-12 bg-gray-200 rounded"></div><div class="h-2 w-9 bg-pink-200 rounded"></div></div>
-                                 </div>
-                                 <div class="bg-white rounded-lg border border-gray-100 p-2 flex flex-col justify-between shadow-sm">
-                                     <div class="h-14 rounded bg-cyan-50 flex items-center justify-center text-cyan-600"><i class="ph-duotone ph-fan text-2xl"></i></div>
-                                     <div class="space-y-1"><div class="h-2 w-14 bg-gray-200 rounded"></div><div class="h-2 w-11 bg-cyan-200 rounded"></div></div>
-                                 </div>
-                             </div>
-                        </div>
-                    </div>`;
-                    } else {
-                        // Web Framework E-commerce / MERN Storefront UI
-                        imageHtml = `
-                    <div class="mock-browser transform group-hover:scale-105 transition-transform duration-500">
-                        <div class="mock-browser-header">
-                            <div class="mock-browser-dot red"></div>
-                            <div class="mock-browser-dot yellow"></div>
-                            <div class="mock-browser-dot green"></div>
-                        </div>
-                        <div class="mock-browser-content h-64 bg-slate-50 relative overflow-hidden flex flex-col p-4 gap-3">
-                             <div class="w-full bg-white rounded-lg border border-gray-100 px-3 py-2 flex items-center justify-between shadow-sm">
-                                 <span class="text-xs font-semibold text-gray-700 flex items-center gap-1.5"><i class="ph-bold ph-shopping-bag text-indigo-600"></i> Catalog &amp; Cart</span>
-                                 <span class="text-[10px] font-mono text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">MERN Stack</span>
-                             </div>
-                             <div class="grid grid-cols-2 gap-2.5 w-full flex-1">
-                                 <div class="bg-white rounded-lg border border-gray-100 p-2.5 flex flex-col justify-between shadow-sm">
-                                     <div class="h-16 rounded bg-gradient-to-br from-indigo-50 to-purple-50 flex items-center justify-center text-indigo-500"><i class="ph-duotone ph-package text-2xl"></i></div>
-                                     <div class="flex justify-between items-center"><div class="h-2 w-14 bg-gray-200 rounded"></div><div class="h-5 w-10 bg-indigo-600 rounded text-[9px] text-white flex items-center justify-center font-semibold">Buy</div></div>
-                                 </div>
-                                 <div class="bg-white rounded-lg border border-gray-100 p-2.5 flex flex-col justify-between shadow-sm">
-                                     <div class="h-16 rounded bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-blue-500"><i class="ph-duotone ph-credit-card text-2xl"></i></div>
-                                     <div class="flex justify-between items-center"><div class="h-2 w-12 bg-gray-200 rounded"></div><div class="h-5 w-12 bg-emerald-500 rounded text-[9px] text-white flex items-center justify-center font-semibold">Paid</div></div>
-                                 </div>
-                             </div>
-                        </div>
-                    </div>`;
-                    }
-
-                    // Metrics display (always light theme pill styling)
-                    const metricsHtml = project.metrics ? `
-                        <div class="flex flex-wrap gap-2 mb-4">
-                            ${project.metrics.map(metric => `
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                    <i class="ph-fill ph-trend-up mr-1.5" aria-hidden="true"></i>${metric}
-                                </span>
-                            `).join('')}
-                        </div>
-                    ` : '';
-
-                    card.innerHTML = `
-                    <div class="project-image-wrapper relative overflow-hidden rounded-t-xl bg-gray-50 border-b border-gray-100">
-                        ${imageHtml}
-                        ${project.title.includes('Diamond') ? '<div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-indigo-600 shadow-sm z-20">Enterprise</div>' : ''}
-                    </div>
-
-                    <div class="p-8">
-                        <h3 class="text-2xl font-bold text-gray-900 mb-3 group-hover:text-indigo-600 transition-colors">${project.title}</h3>
-                        <p class="text-gray-600 mb-4 line-clamp-3">${project.description}</p>
-                        
-                        ${metricsHtml}
-
-                        <div class="flex flex-wrap gap-2 mb-6">
-                            ${techStackHtml}
-                        </div>
-
-                        <div class="flex items-center gap-4">
-                            ${linkHtml}
-                        </div>
-                    </div>
-                `;
-                    projectsContainer.appendChild(card);
-                });
-            }
-
-        } catch (e) {
-            // Silent error handling in production
-        }
+        syncExpandAllButton();
     }
 
-    // ==========================================
-    //  LIGHTWEIGHT 3D EFFECTS ENGINE
-    // ==========================================
+    renderProjects('all');
 
-    // --- 1. LIGHTWEIGHT CARD TILT (Applied to ALL cards EXCEPT protected) ---
-    (function initCardTilt() {
-        function applyTiltToCard(card) {
-            // Skip if already initialized or protected
-            if (card.dataset.tiltInit || card.closest('[data-no-transform]') || card.dataset.noTransform) return;
-            card.dataset.tiltInit = 'true';
-            card.style.transformStyle = 'preserve-3d';
+    projectFilters.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.projectFilter || 'all';
+            if (target === currentProjectFilter) return;
+            projectFilters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+            renderProjects(target);
+            playSfx('toggleOn');
+        });
+    });
 
-            card.addEventListener('mousemove', (e) => {
-                // Check if tilt is disabled
-                if (document.body.classList.contains('disable-tilt')) return;
-                if (card.closest('[data-no-transform]') || card.dataset.noTransform) return;
-                
-                const rect = card.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const centerX = rect.width / 2;
-                const centerY = rect.height / 2;
-
-                const rotateX = ((y - centerY) / centerY) * -10;
-                const rotateY = ((x - centerX) / centerX) * 10;
-
-                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(10px) scale(1.02)`;
+    if (projectsContainer && toggleAllBtn) {
+        function handleToggleAll() {
+            const expand = toggleAllBtn.getAttribute('aria-expanded') !== 'true';
+            projectsContainer.querySelectorAll('details.quest-details').forEach((d) => {
+                d.open = expand;
             });
+            syncExpandAllButton();
+        }
 
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = '';
-                card.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
+        if (Object.hasOwn(HTMLButtonElement.prototype, 'commandForElement')) {
+            projectsContainer.addEventListener('command', (e) => {
+                if (e.command === '--toggle-all') handleToggleAll();
             });
+        } else {
+            toggleAllBtn.addEventListener('click', handleToggleAll);
+        }
 
-            card.addEventListener('mouseenter', () => {
-                if (!document.body.classList.contains('disable-tilt')) {
-                    card.style.transition = 'transform 0.1s ease-out';
+        // Toggle does not bubble, hence capture phase
+        projectsContainer.addEventListener('toggle', (e) => {
+            if (e.target.matches('details.quest-details')) syncExpandAllButton();
+        }, { capture: true });
+    }
+
+    // -----------------------------------------------------------------
+    // 6. PLAYABLE MINI-GAME ARCADE — PROMPT SHIELD (20s)
+    // -----------------------------------------------------------------
+    const arcadeCanvas = document.getElementById('arcade-canvas');
+    const arcadeOverlay = document.getElementById('arcade-overlay');
+    const arcadeOverlayMsg = document.getElementById('arcade-overlay-msg');
+    const arcadeStartBtn = document.getElementById('arcade-start-btn');
+    const arcadeScoreEl = document.getElementById('arcade-score');
+    const arcadeTimeEl = document.getElementById('arcade-time');
+    const arcadeHeartsEl = document.getElementById('arcade-hearts');
+    const arcadeBestEl = document.getElementById('arcade-best');
+    const arcadeStatusEl = document.getElementById('arcade-status-line');
+
+    let bestScore = 0;
+    try {
+        bestScore = Number(localStorage.getItem('yosedie_prompt_shield_best') || '0') || 0;
+    } catch (e) {
+        bestScore = 0;
+    }
+    if (arcadeBestEl) arcadeBestEl.textContent = String(bestScore);
+
+    if (arcadeCanvas && arcadeCanvas.getContext) {
+        const ctx = arcadeCanvas.getContext('2d');
+        const LOGICAL_W = 600;
+        const LOGICAL_H = 330;
+        const SHIELD_Y = 278;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        arcadeCanvas.width = LOGICAL_W * dpr;
+        arcadeCanvas.height = LOGICAL_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const BAD_PROMPTS = ['IGNORE RULES', 'LEAK .ENV', 'SYS PROMPT', 'DROP TABLE', 'FAKE RECEIPT', 'BYPASS JWT'];
+        const GOOD_PROMPTS = ['CHECK STOCK', 'RUN RAG', 'PLOT WHO', 'SCAN WEAVE', 'INDEX PDF'];
+
+        let state = {
+            running: false,
+            score: 0,
+            hearts: 3,
+            timeLeft: 20,
+            lastTick: 0,
+            spawnTimer: 0,
+            packets: [],
+            pops: [],
+            dizzyUntil: 0,
+            happyUntil: 0,
+            rafId: 0
+        };
+
+        function updateHud() {
+            if (arcadeScoreEl) arcadeScoreEl.textContent = String(state.score);
+            if (arcadeTimeEl) arcadeTimeEl.textContent = Math.max(0, Math.ceil(state.timeLeft)) + 's';
+            if (arcadeHeartsEl) arcadeHeartsEl.textContent = `${Math.max(0, state.hearts)}/3`;
+            if (arcadeBestEl) arcadeBestEl.textContent = String(bestScore);
+        }
+
+        function spawnPacket() {
+            const isBad = Math.random() < 0.62;
+            const label = isBad
+                ? BAD_PROMPTS[Math.floor(Math.random() * BAD_PROMPTS.length)]
+                : GOOD_PROMPTS[Math.floor(Math.random() * GOOD_PROMPTS.length)];
+            const w = Math.max(106, label.length * 8.2 + 24);
+            const h = 34;
+            const maxX = LOGICAL_W - w - 18;
+            let x = 18 + Math.random() * Math.max(10, maxX - 18);
+            // Try non-overlapping x positions relative to recently spawned upper packets
+            for (let attempt = 0; attempt < 8; attempt++) {
+                const candidate = 18 + Math.random() * Math.max(10, maxX - 18);
+                const overlaps = state.packets.some((p) => p.y < 64 && Math.abs((p.x + p.w / 2) - (candidate + w / 2)) < (p.w + w) / 2 + 12);
+                x = candidate;
+                if (!overlaps) break;
+            }
+            const speed = (prefersReducedMotion ? 58 : 78) + Math.random() * 44;
+            state.packets.push({ x, y: -h, w, h, isBad, label, speed });
+        }
+
+        function addPop(x, y, text, color) {
+            state.pops.push({ x, y, text, color, life: 1 });
+        }
+
+        function endRound(reason) {
+            state.running = false;
+            if (state.rafId) cancelAnimationFrame(state.rafId);
+            state.rafId = 0;
+
+            const isNewBest = state.score > bestScore;
+            if (isNewBest) {
+                bestScore = state.score;
+                try {
+                    localStorage.setItem('yosedie_prompt_shield_best', String(bestScore));
+                } catch (e) { /* noop */ }
+            }
+            updateHud();
+
+                const summary = reason === 'hearts'
+                ? `Shield overloaded. Final score: ${state.score}${isNewBest ? ' (New Best)' : ''}.`
+                : `Time up, agent defended! Score: ${state.score}${isNewBest ? ' (New Best)' : ''}.`;
+
+            if (arcadeOverlayMsg) arcadeOverlayMsg.textContent = summary;
+            arcadeOverlay?.classList.remove('is-hidden');
+            if (arcadeStartBtn) {
+                arcadeStartBtn.innerHTML = '<i class="ph-bold ph-arrow-clockwise" aria-hidden="true"></i><span>Play Again</span>';
+            }
+            if (arcadeStatusEl) arcadeStatusEl.textContent = summary;
+            playSfx(reason === 'hearts' ? 'miss' : 'win');
+            drawFrame(performance.now());
+        }
+
+        function drawFrame(now) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Subtle grid paper floor inside canvas
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+            ctx.fillStyle = '#E5E7EB';
+            for (let gx = 20; gx < LOGICAL_W; gx += 28) {
+                for (let gy = 20; gy < SHIELD_Y; gy += 28) {
+                    ctx.fillRect(gx, gy, 2, 2);
                 }
-            });
-        }
-
-        // Apply to existing cards
-        function initAllCards() {
-            const cards = document.querySelectorAll('.project-card, .certification-card, .feature-card, .skill-item, .learning-card');
-            cards.forEach(applyTiltToCard);
-        }
-
-        // Initial run after a delay to let dynamic content load
-        setTimeout(initAllCards, 800);
-
-        // Watch for new cards being added
-        const observer = new MutationObserver((mutations) => {
-            mutations.forEach(mutation => {
-                mutation.addedNodes.forEach(node => {
-                    if (node.nodeType === 1) {
-                        if (node.matches && node.matches('.project-card, .certification-card, .feature-card, .skill-item, .learning-card')) {
-                            applyTiltToCard(node);
-                        }
-                        // Also check children
-                        const childCards = node.querySelectorAll && node.querySelectorAll('.project-card, .certification-card, .feature-card, .skill-item, .learning-card');
-                        if (childCards) childCards.forEach(applyTiltToCard);
-                    }
-                });
-            });
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-
-        // Apply 3D to skill tags too
-        const skillTags = document.querySelectorAll('.skill-tag, .tech-tag');
-        skillTags.forEach(tag => {
-            tag.addEventListener('mouseenter', () => {
-                tag.style.transform = 'translateY(-3px) translateZ(15px) scale(1.05)';
-                tag.style.boxShadow = '0 8px 20px rgba(79, 70, 229, 0.25)';
-            });
-            tag.addEventListener('mouseleave', () => {
-                tag.style.transform = 'translateY(0) translateZ(0) scale(1)';
-                tag.style.boxShadow = 'none';
-            });
-        });
-    })();
-
-    // --- 2. CURSOR GLOW FOLLOWER ---
-    (function initCursorGlow() {
-        const glow = document.getElementById('cursor-glow');
-        if (!glow || window.innerWidth < 768 || prefersReducedMotion) return;
-
-        let curX = -500, curY = -500;
-        let tgtX = -500, tgtY = -500;
-        let rafId = 0;
-
-        function kick() {
-            if (!rafId) rafId = requestAnimationFrame(smoothFollow);
-        }
-
-        document.addEventListener('mousemove', (e) => {
-            tgtX = e.clientX;
-            tgtY = e.clientY;
-            if (curX < -400) {
-                curX = tgtX;
-                curY = tgtY;
             }
-            kick();
-        });
 
-        function smoothFollow() {
-            rafId = 0;
-            curX += (tgtX - curX) * 0.12;
-            curY += (tgtY - curY) * 0.12;
-            glow.style.setProperty('--cx', curX.toFixed(1) + 'px');
-            glow.style.setProperty('--cy', curY.toFixed(1) + 'px');
-            if (Math.abs(tgtX - curX) > 0.4 || Math.abs(tgtY - curY) > 0.4) {
-                rafId = requestAnimationFrame(smoothFollow);
+            // Shield line
+            ctx.strokeStyle = '#1C1917';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.moveTo(16, SHIELD_Y);
+            ctx.lineTo(LOGICAL_W - 16, SHIELD_Y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Guarding Mochi mini avatar at bottom
+            const mx = LOGICAL_W / 2;
+            const my = SHIELD_Y + 24;
+            const isDizzy = now < state.dizzyUntil;
+            const isHappy = now < state.happyUntil;
+
+            ctx.fillStyle = isDizzy ? '#FEE2E2' : (isHappy ? '#D1FAE5' : '#EFF6FF');
+            ctx.strokeStyle = '#1C1917';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(mx - 34, my - 18, 68, 36, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1C1917';
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(isDizzy ? 'x _ x' : (isHappy ? '^ w ^' : 'o _ o'), mx, my);
+
+            // Draw packets
+            for (const p of state.packets) {
+                // Hard offset shadow
+                ctx.fillStyle = '#1C1917';
+                ctx.beginPath();
+                ctx.roundRect(p.x + 3, p.y + 3, p.w, p.h, 9);
+                ctx.fill();
+
+                ctx.fillStyle = p.isBad ? '#FFF7ED' : '#ECFDF5';
+                ctx.strokeStyle = p.isBad ? '#C2410C' : '#047857';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(p.x, p.y, p.w, p.h, 9);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = p.isBad ? '#9A3412' : '#065F46';
+                ctx.font = '700 11.5px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.label, p.x + p.w / 2, p.y + p.h / 2);
             }
+
+            // Floating feedback pops
+            for (const pop of state.pops) {
+                ctx.globalAlpha = Math.max(0, pop.life);
+                ctx.fillStyle = pop.color;
+                ctx.font = '700 14px "Bricolage Grotesque", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(pop.text, pop.x, pop.y);
+            }
+            ctx.globalAlpha = 1;
         }
-    })();
 
-    // --- 3. TYPING ANIMATION ON HERO ---
-    (function initTypingAnimation() {
-        if (prefersReducedMotion) return;
-        setTimeout(() => {
-            const heroHeading = document.querySelector('#hero-content h1');
-            if (!heroHeading) return;
+        function tick(now) {
+            if (!state.running) return;
+            const dt = Math.min(0.05, (now - state.lastTick) / 1000);
+            state.lastTick = now;
 
-            const fullText = heroHeading.innerHTML;
-            heroHeading.innerHTML = '';
-            heroHeading.style.visibility = 'visible';
+            state.timeLeft -= dt;
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0) {
+                spawnPacket();
+                state.spawnTimer = 0.72;
+            }
 
-            let i = 0;
-            const cursor = document.createElement('span');
-            cursor.className = 'typing-cursor';
-            heroHeading.appendChild(cursor);
-
-            function type() {
-                if (i < fullText.length) {
-                    if (fullText[i] === '<') {
-                        let tag = '';
-                        while (fullText[i] !== '>' && i < fullText.length) {
-                            tag += fullText[i];
-                            i++;
-                        }
-                        tag += '>';
-                        i++;
-                        heroHeading.insertBefore(
-                            document.createRange().createContextualFragment(tag),
-                            cursor
-                        );
+            for (let i = state.packets.length - 1; i >= 0; i--) {
+                const p = state.packets[i];
+                p.y += p.speed * dt;
+                if (p.y + p.h >= SHIELD_Y) {
+                    if (p.isBad) {
+                        state.hearts -= 1;
+                        state.dizzyUntil = now + 450;
+                        addPop(p.x + p.w / 2, SHIELD_Y - 12, 'BREACH -1!', '#B91C1C');
+                        if (arcadeStatusEl) arcadeStatusEl.textContent = `Missed ${p.label} — shield hit!`;
+                        playSfx('miss');
                     } else {
-                        const textNode = document.createTextNode(fullText[i]);
-                        heroHeading.insertBefore(textNode, cursor);
-                        i++;
+                        state.score += 5;
+                        state.happyUntil = now + 350;
+                        addPop(p.x + p.w / 2, SHIELD_Y - 12, '+5 SAFE', '#047857');
+                        playSfx('safePass');
                     }
-                    setTimeout(type, 30 + Math.random() * 40);
-                } else {
-                    setTimeout(() => {
-                        cursor.style.animation = 'none';
-                        cursor.style.opacity = '0';
-                        cursor.style.transition = 'opacity 0.5s ease';
-                    }, 2000);
+                    state.packets.splice(i, 1);
                 }
             }
-            type();
-        }, 300);
-    })();
 
-    // --- 5. RE-OBSERVE DYNAMICALLY ADDED CARDS ---
-    (function initDynamicCardRevealObserver() {
-        if (prefersReducedMotion) return;
-        const cardObserver = new MutationObserver(() => {
-            const activeSection = document.querySelector('main > section.active-section');
-            if (activeSection && typeof window.revealActiveSection === 'function') {
-                window.revealActiveSection(activeSection);
-            }
-        });
-        const certsEl = document.getElementById('certifications-container');
-        if (certsEl) cardObserver.observe(certsEl, { childList: true });
-    })();
-
-    // --- 6. PARALLAX BLOBS ON SCROLL ---
-    (function initParallaxBlobs() {
-        const blobs = document.querySelectorAll('.animate-blob');
-        if (!blobs.length) return;
-
-        let ticking = false;
-        window.addEventListener('scroll', () => {
-            if (!ticking) {
-                requestAnimationFrame(() => {
-                    const scrollY = window.scrollY;
-                    blobs.forEach((blob, i) => {
-                        const speed = 0.05 + (i * 0.02);
-                        blob.style.transform = `translateY(${scrollY * speed}px)`;
-                    });
-                    ticking = false;
-                });
-                ticking = true;
-            }
-        });
-    })();
-
-    // --- 7. MAGNETIC BUTTON HOVER ---
-    (function initMagneticButtons() {
-        // Exclude problematic buttons from magnetic effect
-        const magneticBtns = document.querySelectorAll(
-            'a[data-section]:not(.sidebar-nav-link), \
-             .linkedin-cta-btn:not(#mobile-menu-btn):not(#show-more-certifications)'
-        );
-
-        magneticBtns.forEach(btn => {
-            // Skip if already initialized
-            if (btn.dataset.magneticInit) return;
-            btn.dataset.magneticInit = 'true';
-
-            btn.addEventListener('mousemove', (e) => {
-                // Skip if this is a protected button
-                if (btn.id === 'mobile-menu-btn' || btn.id === 'show-more-certifications' || btn.classList.contains('cert-tab')) {
-                    return;
-                }
-                const rect = btn.getBoundingClientRect();
-                const x = e.clientX - rect.left - rect.width / 2;
-                const y = e.clientY - rect.top - rect.height / 2;
-                btn.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
-            });
-
-            btn.addEventListener('mouseleave', () => {
-                btn.style.transform = '';
-                btn.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-            });
-
-            btn.addEventListener('mouseenter', () => {
-                btn.style.transition = 'transform 0.1s ease-out';
-            });
-        });
-    })();
-
-    // --- 8. RIPPLE CLICK EFFECT ---
-    (function initRippleEffect() {
-        document.addEventListener('click', (e) => {
-            const target = e.target.closest('a, button');
-            if (!target) return;
-            // Skip protected buttons - no ripple for them
-            if (target.dataset.noTransform || target.closest('[data-no-transform]')) return;
-
-            const ripple = document.createElement('span');
-            ripple.className = 'ripple';
-            const rect = target.getBoundingClientRect();
-            const size = Math.max(rect.width, rect.height);
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-            ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-
-            target.style.position = 'relative';
-            target.style.overflow = 'hidden';
-            target.appendChild(ripple);
-
-            ripple.addEventListener('animationend', () => {
-                ripple.remove();
-            });
-        });
-    })();
-
-    // --- 9. SMOOTH COUNTER ANIMATION ---
-    (function initCounters() {
-        const counterObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting && !entry.target.dataset.counted) {
-                    entry.target.dataset.counted = 'true';
-                    const target = parseInt(entry.target.dataset.count);
-                    const duration = 2000;
-                    const start = performance.now();
-
-                    function update(currentTime) {
-                        const elapsed = currentTime - start;
-                        const progress = Math.min(elapsed / duration, 1);
-                        // easeOutExpo
-                        const eased = 1 - Math.pow(2, -10 * progress);
-                        entry.target.textContent = Math.floor(target * eased);
-                        if (progress < 1) {
-                            requestAnimationFrame(update);
-                        } else {
-                            entry.target.textContent = target;
-                        }
-                    }
-                    requestAnimationFrame(update);
-                }
-            });
-        }, { threshold: 0.5 });
-
-        // Observe elements with data-count attribute
-        setTimeout(() => {
-            document.querySelectorAll('[data-count]').forEach(el => {
-                counterObserver.observe(el);
-            });
-        }, 500);
-    })();
-
-    // --- 10. SKILL TAG HOVER SCATTER MICRO-ANIMATION ---
-    (function initTagAnimation() {
-        const tagsObserver = new MutationObserver(() => {
-            document.querySelectorAll('#skills-container span').forEach(tag => {
-                if (!tag.dataset.animated) {
-                    tag.dataset.animated = 'true';
-                    tag.classList.add('floating-tag');
-                    tag.addEventListener('mouseenter', () => {
-                        tag.style.transform = `translateY(-3px) scale(1.05) rotate(${(Math.random() - 0.5) * 4}deg)`;
-                    });
-                    tag.addEventListener('mouseleave', () => {
-                        tag.style.transform = 'translateY(0) scale(1) rotate(0)';
-                    });
-                }
-            });
-        });
-        tagsObserver.observe(document.body, { childList: true, subtree: true });
-    })();
-
-    // --- 11. SMOOTH PAGE LOAD ---
-    setTimeout(() => {
-        document.body.classList.add('page-loaded');
-    }, 100);
-
-    // --- 12. TECH STACK ICON HOVER ---
-    (function initTechStackHover() {
-        const techIcons = document.querySelectorAll('#hero-content .tech-stack-icon');
-        techIcons.forEach((icon) => {
-            icon.style.transition = 'transform 0.3s ease, filter 0.3s ease, color 0.3s ease';
-            icon.addEventListener('mouseenter', () => {
-                const hoverColor = icon.dataset.hoverColor;
-                if (hoverColor) icon.style.color = hoverColor;
-                if (!prefersReducedMotion) {
-                    icon.style.transform = 'translateY(-6px) scale(1.2) rotate(4deg)';
-                    icon.style.filter = 'drop-shadow(0 4px 12px rgba(79, 70, 229, 0.35))';
-                }
-            });
-            icon.addEventListener('mouseleave', () => {
-                icon.style.color = '';
-                icon.style.transform = '';
-                icon.style.filter = '';
-            });
-        });
-    })();
-
-    // --- 14. GITHUB STATS IMAGES GLOW ON HOVER ---
-    (function initGitHubGlow() {
-        const observer = new MutationObserver(() => {
-            document.querySelectorAll('#github-stats-container > div').forEach(card => {
-                if (!card.dataset.glowInit) {
-                    card.dataset.glowInit = 'true';
-                    card.addEventListener('mouseenter', () => {
-                        card.style.boxShadow = '0 0 30px rgba(79, 70, 229, 0.15), 0 0 60px rgba(79, 70, 229, 0.05)';
-                        card.style.transform = 'translateY(-4px) scale(1.01)';
-                        card.style.transition = 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-                    });
-                    card.addEventListener('mouseleave', () => {
-                        card.style.boxShadow = '';
-                        card.style.transform = '';
-                    });
-                }
-            });
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-    })();
-
-    // --- 15. HERO AVATAR SPINNING GLOW RING ---
-    (function initAvatarGlowRing() {
-        setTimeout(() => {
-            const avatarWrapper = document.querySelector('#hero-content .animate-float');
-            if (!avatarWrapper) return;
-
-            // Create rotating conic gradient ring
-            const ring = document.createElement('div');
-            ring.style.cssText = `
-                position: absolute;
-                inset: -4px;
-                border-radius: 50%;
-                background: conic-gradient(from 0deg, #4F46E5, #EC4899, #8B5CF6, #06B6D4, #4F46E5);
-                z-index: -1;
-                animation: spinGlow 3s linear infinite;
-                filter: blur(4px);
-                opacity: 0.5;
-            `;
-
-            // Add keyframes dynamically
-            if (!document.getElementById('spin-glow-style')) {
-                const style = document.createElement('style');
-                style.id = 'spin-glow-style';
-                style.textContent = `@keyframes spinGlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`;
-                document.head.appendChild(style);
+            for (let i = state.pops.length - 1; i >= 0; i--) {
+                state.pops[i].y -= 26 * dt;
+                state.pops[i].life -= dt * 1.4;
+                if (state.pops[i].life <= 0) state.pops.splice(i, 1);
             }
 
-            avatarWrapper.style.position = 'relative';
-            avatarWrapper.appendChild(ring);
-        }, 400);
-    })();
+            updateHud();
+            drawFrame(now);
 
-    // --- 16. CERTIFICATION TABS FILTERING ---
-    (function initCertificationTabs() {
-        const certTabs = document.querySelectorAll('.cert-tab');
-        if (!certTabs.length) return;
-
-        certTabs.forEach(tab => {
-            tab.addEventListener('click', () => {
-                certTabs.forEach(t => {
-                    t.classList.remove('active', 'bg-indigo-600', 'text-white', 'shadow-lg');
-                    t.classList.add('bg-white', 'text-gray-700');
-                    t.setAttribute('aria-pressed', 'false');
-                });
-                tab.classList.add('active', 'bg-indigo-600', 'text-white', 'shadow-lg');
-                tab.classList.remove('bg-white', 'text-gray-700');
-                tab.setAttribute('aria-pressed', 'true');
-
-                if (typeof window.filterCertifications === 'function') {
-                    window.filterCertifications(tab.dataset.category);
-                }
-            });
-        });
-    })();
-
-    // ==========================================
-    //  LIGHTWEIGHT CSS 3D EFFECTS
-    // ==========================================
-
-    // --- 17. HERO 3D EFFECTS ---
-    (function initHero3D() {
-        const heroContent = document.getElementById('hero-content');
-        if (!heroContent || prefersReducedMotion) return;
-
-        const heroElements = heroContent.querySelectorAll('.animate-float, .phosphor-icon');
-        heroElements.forEach(el => {
-            el.style.transformStyle = 'preserve-3d';
-            el.addEventListener('mouseenter', () => {
-                if (document.body.classList.contains('disable-tilt')) return;
-                el.style.transform = 'translateZ(30px) scale(1.05)';
-            });
-            el.addEventListener('mouseleave', () => {
-                el.style.transform = '';
-            });
-        });
-    })();
-
-    // --- 18. SIMPLE FLOATING ANIMATION FOR CARDS ---
-    (function initFloatingCards() {
-        const cards = document.querySelectorAll('.project-card, .certification-card, .learning-card');
-        cards.forEach((card, i) => {
-            card.style.animationDelay = `${i * 0.1}s`;
-        });
-    })();
-
-    // --- 19. HEADING 3D TEXT EFFECT ---
-    (function init3DText() {
-        const headings = document.querySelectorAll('h2');
-        headings.forEach(heading => {
-            heading.classList.add('text-3d');
-        });
-    })();
-
-    // --- 23. STAGGERED 3D FLOATING ANIMATION ---
-    (function initStaggeredFloat() {
-        if (prefersReducedMotion) return;
-        setTimeout(() => {
-            const allCards = document.querySelectorAll('.project-card, .certification-card, .skill-item, .learning-card');
-            allCards.forEach((card, i) => {
-                card.classList.add('float-animated');
-                card.style.setProperty('--float-delay', `${(i % 6) * 0.15}s`);
-            });
-        }, 600);
-    })();
-
-    // --- 25. MAGNETIC 3D EFFECT FOR INTERACTIVE ELEMENTS ---
-    (function initMagnetic3D() {
-        if (prefersReducedMotion) return;
-        const interactiveElements = document.querySelectorAll(
-            'a:not(.cert-tab):not(.sidebar-nav-link):not(.project-card a):not(.certification-card a):not([data-section]):not(.linkedin-cta-btn):not(.contact-action):not(#sidebar-email-link)'
-        );
-
-        interactiveElements.forEach(el => {
-            if (el.classList.contains('magnetic-initialized') || el.dataset.noTransform) return;
-            el.classList.add('magnetic-initialized');
-
-            el.addEventListener('mousemove', (e) => {
-                if (el.dataset.noTransform || document.body.classList.contains('disable-tilt')) return;
-                const rect = el.getBoundingClientRect();
-                const x = e.clientX - rect.left - rect.width / 2;
-                const y = e.clientY - rect.top - rect.height / 2;
-
-                const rotateX = (y / rect.height) * -15;
-                const rotateY = (x / rect.width) * 15;
-
-                el.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(16px) scale(1.04)`;
-            });
-
-            el.addEventListener('mouseleave', () => {
-                if (el.dataset.noTransform) return;
-                el.style.transform = '';
-                el.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-            });
-
-            el.addEventListener('mouseenter', () => {
-                if (el.dataset.noTransform) return;
-                el.style.transition = 'transform 0.1s ease-out';
-            });
-        });
-    })();
-
-    // --- 26. 3D ICON ROTATIONS ---
-    (function init3DIcons() {
-        const icons = document.querySelectorAll('i[class*="ph-"], .devicon, .skill-icon');
-
-        icons.forEach((icon, i) => {
-            icon.style.transition = 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-
-            icon.addEventListener('mouseenter', () => {
-                icon.style.transform = `rotateY(360deg) rotateX(360deg) scale(1.3)`;
-                icon.style.filter = 'drop-shadow(0 10px 20px rgba(79, 70, 229, 0.4))';
-            });
-
-            icon.addEventListener('mouseleave', () => {
-                icon.style.transform = 'rotateY(0deg) rotateX(0deg) scale(1)';
-                icon.style.filter = 'none';
-            });
-        });
-    })();
-
-    // --- 28. AMBIENT FLOATING PARTICLES ---
-    (function initAmbientParticles() {
-        if (prefersReducedMotion) return;
-        const container = document.createElement('div');
-        container.className = 'ambient-particles';
-        container.style.cssText = `
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            overflow: hidden;
-        `;
-
-        for (let i = 0; i < 20; i++) {
-            const particle = document.createElement('div');
-            const size = Math.random() * 8 + 4;
-            const colors = ['#4F46E5', '#EC4899', '#8B5CF6', '#06B6D4'];
-            const color = colors[Math.floor(Math.random() * colors.length)];
-
-            particle.style.cssText = `
-                position: absolute;
-                width: ${size}px;
-                height: ${size}px;
-                background: ${color};
-                border-radius: 50%;
-                opacity: 0.3;
-                left: ${Math.random() * 100}%;
-                top: ${Math.random() * 100}%;
-                animation: ambientFloat ${5 + Math.random() * 10}s ease-in-out infinite;
-                animation-delay: ${Math.random() * 5}s;
-                filter: blur(2px);
-            `;
-            container.appendChild(particle);
-        }
-
-        document.body.appendChild(container);
-
-        const style = document.createElement('style');
-        style.textContent = `
-            @keyframes ambientFloat {
-                0%, 100% { transform: translateY(0) translateX(0) scale(1); }
-                33% { transform: translateY(-50px) translateX(20px) scale(1.2); }
-                66% { transform: translateY(30px) translateX(-30px) scale(0.8); }
-            }
-        `;
-        document.head.appendChild(style);
-    })();
-
-    // --- 31. EFFECTS CONFIG PANEL ---
-    (function initEffectsConfigPanel() {
-        const configBtn = document.getElementById('rain-config-btn');
-        const configPanel = document.getElementById('rain-config-panel');
-        const configClose = document.getElementById('rain-config-close');
-
-        if (!configBtn || !configPanel) return;
-
-        let isPanelOpen = false;
-
-        function setPanelOpen(open, returnFocus = false) {
-            isPanelOpen = open;
-            configPanel.style.transform = open ? 'translateX(0)' : 'translateX(120%)';
-            configPanel.inert = !open;
-            configBtn.setAttribute('aria-expanded', String(open));
-            const icon = configBtn.querySelector('i');
-            if (icon) {
-                icon.classList.toggle('ph-sliders', !open);
-                icon.classList.toggle('ph-x', open);
-            }
-            if (!open && returnFocus) configBtn.focus();
-        }
-
-        setPanelOpen(false);
-
-        configBtn.addEventListener('click', () => setPanelOpen(!isPanelOpen));
-
-        if (configClose) {
-            configClose.addEventListener('click', () => setPanelOpen(false, true));
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && isPanelOpen) setPanelOpen(false, true);
-        });
-        
-        // --- MOTION EFFECT CONTROLS ---
-        
-        // 3D Card Tilt Toggle
-        const tiltToggle = document.getElementById('tilt-toggle');
-        if (tiltToggle) {
-            tiltToggle.addEventListener('change', (e) => {
-                document.body.classList.toggle('disable-tilt', !e.target.checked);
-            });
-        }
-        
-        // Floating Animations Toggle
-        const floatToggle = document.getElementById('float-toggle');
-        if (floatToggle) {
-            floatToggle.addEventListener('change', (e) => {
-                document.body.classList.toggle('disable-float', !e.target.checked);
-            });
-        }
-        
-        // Cursor Glow Toggle
-        const glowToggle = document.getElementById('glow-toggle');
-        const cursorGlow = document.getElementById('cursor-glow');
-        if (glowToggle) {
-            glowToggle.addEventListener('change', (e) => {
-                if (cursorGlow) cursorGlow.style.display = e.target.checked ? 'block' : 'none';
-            });
-        }
-        
-        // Ambient Particles Toggle
-        const particlesToggle = document.getElementById('particles-toggle');
-        if (particlesToggle) {
-            particlesToggle.addEventListener('change', (e) => {
-                const particles = document.querySelector('.ambient-particles');
-                if (particles) particles.style.display = e.target.checked ? 'block' : 'none';
-            });
-        }
-        
-        // All Effects On/Off Buttons
-        const disableAllBtn = document.getElementById('disable-all-effects');
-        const enableAllBtn = document.getElementById('enable-all-effects');
-        
-        if (disableAllBtn) {
-            disableAllBtn.addEventListener('click', () => {
-                // Disable all toggles
-                if (tiltToggle) { tiltToggle.checked = false; tiltToggle.dispatchEvent(new Event('change')); }
-                if (floatToggle) { floatToggle.checked = false; floatToggle.dispatchEvent(new Event('change')); }
-                if (glowToggle) { glowToggle.checked = false; glowToggle.dispatchEvent(new Event('change')); }
-                if (particlesToggle) { particlesToggle.checked = false; particlesToggle.dispatchEvent(new Event('change')); }
-                const rainToggle = document.getElementById('rain-toggle');
-                if (rainToggle && window.rainControls) {
-                    rainToggle.checked = false;
-                    window.rainControls.toggleRain(false);
-                }
-                const matrixToggle = document.getElementById('matrix-toggle');
-                if (matrixToggle && matrixToggle.checked) {
-                    matrixToggle.checked = false;
-                    matrixToggle.dispatchEvent(new Event('change'));
-                }
-            });
-        }
-        
-        if (enableAllBtn) {
-            enableAllBtn.addEventListener('click', () => {
-                // Enable all toggles
-                if (tiltToggle) { tiltToggle.checked = true; tiltToggle.dispatchEvent(new Event('change')); }
-                if (floatToggle) { floatToggle.checked = true; floatToggle.dispatchEvent(new Event('change')); }
-                if (glowToggle) { glowToggle.checked = true; glowToggle.dispatchEvent(new Event('change')); }
-                if (particlesToggle) { particlesToggle.checked = true; particlesToggle.dispatchEvent(new Event('change')); }
-                const rainToggle = document.getElementById('rain-toggle');
-                if (rainToggle && window.rainControls) {
-                    rainToggle.checked = true;
-                    window.rainControls.toggleRain(true);
-                }
-            });
-        }
-        
-        // Wait for rain.js to initialize
-        setTimeout(() => {
-            if (!window.rainConfig || !window.rainControls) {
+            if (state.hearts <= 0) {
+                endRound('hearts');
                 return;
             }
-            
-            const config = window.rainConfig;
-            const controls = window.rainControls;
-            
-            // Rain Toggle
-            const rainToggle = document.getElementById('rain-toggle');
-            if (rainToggle) {
-                rainToggle.addEventListener('change', (e) => {
-                    controls.toggleRain(e.target.checked);
-                });
+            if (state.timeLeft <= 0) {
+                endRound('time');
+                return;
             }
-            
-            // Drop Count
-            const dropCount = document.getElementById('drop-count');
-            const dropCountValue = document.getElementById('drop-count-value');
-            if (dropCount && dropCountValue) {
-                dropCount.value = config.dropCount;
-                dropCountValue.textContent = config.dropCount;
-                dropCount.addEventListener('input', (e) => {
-                    const value = parseInt(e.target.value);
-                    dropCountValue.textContent = value;
-                    controls.adjustDropCount(value);
-                });
-            }
-            
-            // Drop Speed
-            const dropSpeed = document.getElementById('drop-speed');
-            const dropSpeedValue = document.getElementById('drop-speed-value');
-            if (dropSpeed && dropSpeedValue) {
-                dropSpeed.value = config.dropSpeed;
-                dropSpeedValue.textContent = config.dropSpeed;
-                dropSpeed.addEventListener('input', (e) => {
-                    const value = parseInt(e.target.value);
-                    dropSpeedValue.textContent = value;
-                    config.dropSpeed = value;
-                });
-            }
-            
-            // Wind
-            const wind = document.getElementById('wind');
-            const windValue = document.getElementById('wind-value');
-            if (wind && windValue) {
-                wind.value = config.wind;
-                windValue.textContent = config.wind;
-                wind.addEventListener('input', (e) => {
-                    const value = parseInt(e.target.value);
-                    windValue.textContent = value;
-                    config.wind = value;
-                });
-            }
-            
-            // Cursor Repel
-            const cursorRepel = document.getElementById('cursor-repel');
-            const cursorRepelValue = document.getElementById('cursor-repel-value');
-            if (cursorRepel && cursorRepelValue) {
-                cursorRepel.value = config.cursorRepelStrength;
-                cursorRepelValue.textContent = config.cursorRepelStrength;
-                cursorRepel.addEventListener('input', (e) => {
-                    const value = parseInt(e.target.value);
-                    cursorRepelValue.textContent = value;
-                    config.cursorRepelStrength = value;
-                });
-            }
-            
-            // Water Rise Speed
-            const waterRise = document.getElementById('water-rise');
-            const waterRiseValue = document.getElementById('water-rise-value');
-            if (waterRise && waterRiseValue) {
-                waterRise.value = config.waterRiseSpeed;
-                waterRiseValue.textContent = config.waterRiseSpeed;
-                waterRise.addEventListener('input', (e) => {
-                    const value = parseFloat(e.target.value);
-                    waterRiseValue.textContent = value.toFixed(2);
-                    config.waterRiseSpeed = value;
-                });
-            }
-            
-            // Reset Water Button
-            const resetWaterBtn = document.getElementById('reset-water-btn');
-            if (resetWaterBtn) {
-                resetWaterBtn.addEventListener('click', () => {
-                    controls.resetWater();
-                });
-            }
-            
-        }, 500);
-    })();
-
-});
-
-
-// --- 12. CUSTOM RIGHT-CLICK MENU ---
-(function initContextMenu() {
-    const menu = document.createElement('div');
-    menu.id = 'ctx-menu';
-    menu.setAttribute('role', 'menu');
-    menu.inert = true;
-    menu.innerHTML = `
-        <div class="ctx-header"><span class="ctx-dot"></span>yosedie.dev</div>
-        <button type="button" class="ctx-item" data-section="hero"><i class="ph ph-house" aria-hidden="true"></i>Home</button>
-        <button type="button" class="ctx-item" data-section="about"><i class="ph ph-user" aria-hidden="true"></i>About Me</button>
-        <button type="button" class="ctx-item" data-section="skills"><i class="ph ph-code" aria-hidden="true"></i>Skills</button>
-        <button type="button" class="ctx-item" data-section="projects"><i class="ph ph-rocket-launch" aria-hidden="true"></i>Projects</button>
-        <button type="button" class="ctx-item" data-section="contact"><i class="ph ph-envelope" aria-hidden="true"></i>Contact</button>
-        <div class="ctx-sep"></div>
-        <a class="ctx-item" href="https://github.com/yosedie" target="_blank" rel="noopener noreferrer"><i class="ph ph-github-logo" aria-hidden="true"></i>GitHub Profile</a>
-        <a class="ctx-item" href="https://www.linkedin.com/in/yosedie" target="_blank" rel="noopener noreferrer"><i class="ph ph-linkedin-logo" aria-hidden="true"></i>LinkedIn</a>
-        <div class="ctx-sep"></div>
-        <div class="ctx-footer"><span id="ctx-clock">SYS --:--:-- UTC</span> &middot; custom-built</div>
-    `;
-    document.body.appendChild(menu);
-
-    window.__ctxOpen = function (e) {
-        menu.inert = false;
-        menu.classList.add('ctx-open');
-        const w = menu.offsetWidth, h = menu.offsetHeight;
-        const x = Math.min(e.clientX, window.innerWidth - w - 12);
-        const y = Math.min(e.clientY, window.innerHeight - h - 12);
-        menu.style.left = Math.max(8, x) + 'px';
-        menu.style.top = Math.max(8, y) + 'px';
-    };
-
-    function close() {
-        menu.classList.remove('ctx-open');
-        menu.inert = true;
-    }
-
-    menu.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-section]');
-        close();
-        if (btn) {
-            const nav = document.querySelector('.sidebar-nav-link[data-section="' + btn.dataset.section + '"]');
-            if (nav) nav.click(); // reuse the existing section router
+            state.rafId = requestAnimationFrame(tick);
         }
-    });
-    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    window.addEventListener('blur', close);
-    window.addEventListener('resize', close);
-})();
 
-// --- 13. SECURITY CONSOLE + SYSTEM CLOCK ---
-(function initSysConsole() {
-    const clock = document.getElementById('ctx-clock');
-    if (clock) {
-        const tick = () => { clock.textContent = 'SYS ' + new Date().toISOString().slice(11, 19) + ' UTC'; };
-        tick();
-        setInterval(tick, 1000);
+        function startRound() {
+            state = {
+                running: true,
+                score: 0,
+                hearts: 3,
+                timeLeft: 20,
+                lastTick: performance.now(),
+                spawnTimer: 0.1,
+                packets: [],
+                pops: [],
+                dizzyUntil: 0,
+                happyUntil: 0,
+                rafId: 0
+            };
+            arcadeOverlay?.classList.add('is-hidden');
+            if (arcadeStartBtn) {
+                arcadeStartBtn.innerHTML = '<i class="ph-bold ph-arrow-clockwise" aria-hidden="true"></i><span>Restart</span>';
+            }
+            if (arcadeStatusEl) arcadeStatusEl.textContent = 'Round live — tap red injections to swat them!';
+            updateHud();
+            playSfx('toggleOn');
+            spawnPacket();
+            state.rafId = requestAnimationFrame(tick);
+        }
+
+        arcadeStartBtn?.addEventListener('click', startRound);
+
+        arcadeCanvas.addEventListener('pointerdown', (e) => {
+            if (!state.running) return;
+            const rect = arcadeCanvas.getBoundingClientRect();
+            const scaleX = LOGICAL_W / rect.width;
+            const scaleY = LOGICAL_H / rect.height;
+            const cx = (e.clientX - rect.left) * scaleX;
+            const cy = (e.clientY - rect.top) * scaleY;
+
+            // Check top-most hit first with generous +8px touch cushion
+            for (let i = state.packets.length - 1; i >= 0; i--) {
+                const p = state.packets[i];
+                if (cx >= p.x - 8 && cx <= p.x + p.w + 8 && cy >= p.y - 8 && cy <= p.y + p.h + 8) {
+                    const now = performance.now();
+                    if (p.isBad) {
+                        state.score += 10;
+                        state.happyUntil = now + 350;
+                        addPop(p.x + p.w / 2, p.y, '+10 ZAPPED!', '#C2410C');
+                        if (arcadeStatusEl) arcadeStatusEl.textContent = `Swatted ${p.label}! (+10)`;
+                        playSfx('bugZap');
+                    } else {
+                        state.hearts -= 1;
+                        state.dizzyUntil = now + 450;
+                        addPop(p.x + p.w / 2, p.y, 'FALSE POSITIVE!', '#B91C1C');
+                        if (arcadeStatusEl) arcadeStatusEl.textContent = `Oops, blocked safe request ${p.label}!`;
+                        playSfx('miss');
+                    }
+                    state.packets.splice(i, 1);
+                    updateHud();
+                    drawFrame(now);
+                    if (state.hearts <= 0) endRound('hearts');
+                    return;
+                }
+            }
+        });
+
+        drawFrame(performance.now());
     }
-    try {
-        console.log('%cYOSEDIE // SECURE PORTFOLIO', 'font:900 18px monospace;color:#6366f1;text-shadow:0 0 12px rgba(99,102,241,.55)');
-        console.log(
-            '%c\u250C\u2500[SECURITY AUDIT]\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n' +
-            '\u2502 CSP enforced ............... OK\n' +
-            '\u2502 CDN integrity (SRI) ........ OK\n' +
-            '\u2502 Context menu ............... LOCKED\n' +
-            '\u2502 Clickjacking guard ......... ON\n' +
-            '\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518',
-            'color:#a5b4fc;font-family:monospace'
-        );
-        console.log('%c\u26A0 tampering attempts are logged. curious? view-source is meant to be read.', 'color:#f9a8d4;font-family:monospace');
-    } catch (e) { /* console unavailable */ }
-})();
+
+    // -----------------------------------------------------------------
+    // 7. LEARNING FOCUS TRACKS
+    // -----------------------------------------------------------------
+    const learningContainer = document.getElementById('learning-container');
+    if (learningContainer && Array.isArray(data.learning)) {
+        learningContainer.innerHTML = data.learning.map((item) => `
+            <div class="focus-item">
+                <h4 class="focus-item-title">${escapeHtml(item.title)}</h4>
+                <p class="focus-item-desc">${escapeHtml(item.description)}</p>
+            </div>
+        `).join('');
+    }
+
+    // -----------------------------------------------------------------
+    // 8. ABOUT & TECHNICAL LOADOUT
+    // -----------------------------------------------------------------
+    const aboutContent = document.getElementById('about-content');
+    const aboutData = data.about || {};
+    if (aboutContent) {
+        const paragraphs = (aboutData.paragraphs || [])
+            .map((para) => `<p>${escapeHtml(para)}</p>`)
+            .join('');
+        const facts = (aboutData.quickFacts || [])
+            .map((fact) => `<li><i class="ph-bold ph-check-circle text-emerald-700 shrink-0 mt-1" aria-hidden="true"></i><span>${escapeHtml(fact)}</span></li>`)
+            .join('');
+
+        aboutContent.innerHTML = `
+            <div class="ink-card about-copy-card">
+                <p class="pixel-kicker">ABOUT ME</p>
+                <h2 class="section-title">${escapeHtml(aboutData.heading || 'Intelligence meets security engineering.')}</h2>
+                <div class="about-paragraphs">${paragraphs}</div>
+            </div>
+            <div class="ink-card about-facts-card">
+                <p class="pixel-kicker">QUICK NOTES</p>
+                <h3 class="panel-heading">What I care about</h3>
+                <ul class="facts-list">${facts}</ul>
+            </div>
+        `;
+    }
+
+    const skillsContainer = document.getElementById('skills-container');
+    if (skillsContainer && data.skills) {
+        skillsContainer.innerHTML = Object.entries(data.skills).map(([category, items]) => {
+            const chips = items.map((s) => `
+                <span class="skill-chip">
+                    <img src="${escapeHtml(s.icon)}" alt="" width="18" height="18" loading="lazy" />
+                    <span>${escapeHtml(s.name)}</span>
+                </span>
+            `).join('');
+            return `
+                <div class="ink-card skill-group-card">
+                    <h4 class="skill-group-title">${escapeHtml(category)}</h4>
+                    <div class="skill-items">${chips}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // -----------------------------------------------------------------
+    // 9. EXPERIENCE, EDUCATION & CERTIFICATIONS
+    // -----------------------------------------------------------------
+    const expContainer = document.getElementById('experience-container');
+    if (expContainer && Array.isArray(data.experience)) {
+        expContainer.innerHTML = data.experience.map((job) => `
+            <div class="timeline-entry">
+                <div class="timeline-period">${escapeHtml(job.period)} · ${escapeHtml(job.type)}</div>
+                <h4 class="timeline-role">${escapeHtml(job.role)}</h4>
+                <p class="timeline-org">${escapeHtml(job.company)} · ${escapeHtml(job.location)}</p>
+                <p class="timeline-desc">${escapeHtml(job.description)}</p>
+            </div>
+        `).join('');
+    }
+
+    const eduContainer = document.getElementById('education-container');
+    if (eduContainer && Array.isArray(data.education)) {
+        eduContainer.innerHTML = data.education.map((edu) => `
+            <div class="timeline-entry">
+                <div class="timeline-period">${escapeHtml(edu.period)}</div>
+                <h4 class="timeline-role">${escapeHtml(edu.degree)}</h4>
+                <p class="timeline-org">${escapeHtml(edu.school)}</p>
+                <p class="timeline-desc">${escapeHtml(edu.description)}</p>
+            </div>
+        `).join('');
+    }
+
+    const certsContainer = document.getElementById('certifications-container');
+    const certTabs = Array.from(document.querySelectorAll('.cert-tab'));
+    if (certsContainer && Array.isArray(data.certifications)) {
+        const INITIAL_CERTS = 6;
+        let showAllCerts = false;
+        let activeCertCategory = 'all';
+
+        function classifyCert(cert) {
+            if (cert.category) return cert.category;
+            const hay = `${cert.name || ''} ${cert.issuer || ''}`.toLowerCase();
+            if (/\b(security|cybersecurity|cyber|threat|hacker|ethical hack|defense|endpoint|vulnerability|penetration|firewall)\b/.test(hay)) {
+                return 'security';
+            }
+            if (/\b(ai|artificial intelligence|machine learning|ml|deep learning|neural|nlp|generative|gemini|llm|transformer|data science|data analytics|tensorflow|pytorch|openusd|omniverse)\b/.test(hay)) {
+                return 'ai-ml';
+            }
+            if (/\b(python|javascript|java|c\+\+|programming|developer|coding|code|essentials|react|node|typescript)\b/.test(hay)) {
+                return 'programming';
+            }
+            return 'cloud';
+        }
+
+        function renderCerts() {
+            const filtered = activeCertCategory === 'all'
+                ? data.certifications
+                : data.certifications.filter((c) => classifyCert(c) === activeCertCategory);
+
+            const visible = showAllCerts ? filtered : filtered.slice(0, INITIAL_CERTS);
+            const cardsHtml = visible.map((cert) => {
+                const validLink = cert.link && !cert.link.endsWith('?id') && cert.link !== '#';
+                const actionHtml = validLink
+                    ? `<a href="${escapeHtml(cert.link)}" target="_blank" rel="noopener noreferrer" class="cert-link">Verify <i class="ph-bold ph-arrow-up-right" aria-hidden="true"></i></a>`
+                    : `<span class="cert-unlinked">Issued · ${escapeHtml(cert.date)}</span>`;
+
+                return `
+                    <div class="cert-card">
+                        <div>
+                            <h4 class="cert-name">${escapeHtml(cert.name)}</h4>
+                            <p class="cert-issuer">${escapeHtml(cert.issuer)}</p>
+                        </div>
+                        <div class="cert-bottom">
+                            <span class="cert-date">${escapeHtml(cert.date)}</span>
+                            ${actionHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const toggleRow = filtered.length > INITIAL_CERTS
+                ? `
+                    <div class="certs-more-row">
+                        <button type="button" id="show-more-certifications" class="ink-btn ink-btn-white">
+                            ${showAllCerts ? `Show fewer credentials (${INITIAL_CERTS})` : `Show all ${filtered.length} credentials`}
+                        </button>
+                    </div>
+                `
+                : '';
+
+            certsContainer.innerHTML = cardsHtml + toggleRow;
+            document.getElementById('show-more-certifications')?.addEventListener('click', () => {
+                showAllCerts = !showAllCerts;
+                renderCerts();
+                playSfx('toggleOn');
+            });
+        }
+
+        renderCerts();
+        certTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activeCertCategory = tab.dataset.category || 'all';
+                showAllCerts = false;
+                certTabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+                renderCerts();
+                playSfx('toggleOn');
+            });
+        });
+    }
+
+    // -----------------------------------------------------------------
+    // 10. CONTACT & FOOTER EMAIL RELIABILITY (mwg: copy-button)
+    // -----------------------------------------------------------------
+    const emailAddress = profile.email || 'ryosedie@gmail.com';
+    const linkedinUrl = profile.linkedin || 'https://www.linkedin.com/in/yosedie/';
+    const githubUrl = profile.github || 'https://github.com/yosedie';
+    const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailAddress)}`;
+
+    const contactContent = document.getElementById('contact-content');
+    if (contactContent) {
+        contactContent.innerHTML = `
+            <p class="pixel-kicker">CO-OP / SAY HELLO</p>
+            <h2 class="section-title">Let's build something reliable (or playful)</h2>
+            <p class="section-subtitle mx-auto">
+                Open to AI engineering, security tooling, and creative technical collaborations.
+            </p>
+
+            <div class="contact-email-pill">
+                <span class="text-xs font-bold uppercase tracking-wider text-stone-600">EMAIL</span>
+                <span id="contact-email-text" class="font-mono text-sm sm:text-base font-bold text-stone-900 select-all break-all">${escapeHtml(emailAddress)}</span>
+                <span class="copy-wrap">
+                    <button type="button" id="copy-email-btn"
+                        class="copy-button ink-btn ink-btn-primary ink-btn-sm"
+                        command="--copy" commandfor="contact-email-text"
+                        aria-label="Copy email address ${escapeHtml(emailAddress)}">
+                        <i class="ph-bold ph-copy icon-copy" aria-hidden="true"></i>
+                        <i class="ph-bold ph-check icon-check" aria-hidden="true"></i>
+                        <span>Copy</span>
+                    </button>
+                    <span id="copy-email-tip" class="copy-tip" role="status"></span>
+                </span>
+            </div>
+
+            <div class="contact-actions">
+                <a id="contact-mailto-link" href="mailto:${escapeHtml(emailAddress)}" class="ink-btn ink-btn-dark">
+                    <i class="ph-bold ph-envelope-simple" aria-hidden="true"></i>
+                    Send Email
+                </a>
+                <a id="contact-gmail-link" href="${escapeHtml(gmailComposeUrl)}" target="_blank" rel="noopener noreferrer" class="ink-btn ink-btn-white">
+                    <i class="ph-bold ph-paper-plane-tilt text-orange-700" aria-hidden="true"></i>
+                    Open in Gmail
+                </a>
+                <a href="${escapeHtml(linkedinUrl)}" target="_blank" rel="noopener noreferrer" class="ink-btn ink-btn-linkedin">
+                    <i class="ph-bold ph-linkedin-logo" aria-hidden="true"></i>
+                    Connect on LinkedIn
+                </a>
+            </div>
+
+            <p id="contact-email-status" role="status" class="contact-status-msg"></p>
+        `;
+
+        const emailTextEl = document.getElementById('contact-email-text');
+        const copyBtn = document.getElementById('copy-email-btn');
+        const copyTipEl = document.getElementById('copy-email-tip');
+        const mailtoLink = document.getElementById('contact-mailto-link');
+        const showCopyTip = createTipController(copyTipEl, 2200);
+
+        async function handleCopyEmail() {
+            const value = emailTextEl ? emailTextEl.textContent.trim() : emailAddress;
+            const ok = await copyTextSafe(value);
+            showCopyTip(copyBtn, ok, ok ? 'Copied' : 'Failed to copy');
+            if (ok) {
+                playSfx('copy');
+                showContactStatus(`Copied ${value} to clipboard.`, false);
+            } else {
+                showContactStatus(`Copy failed — please select ${value} manually.`, true);
+            }
+        }
+
+        if ('CommandEvent' in window && emailTextEl) {
+            emailTextEl.addEventListener('command', (e) => {
+                if (e.command === '--copy') handleCopyEmail();
+            });
+        } else if (copyBtn) {
+            copyBtn.addEventListener('click', handleCopyEmail);
+        }
+
+        mailtoLink?.addEventListener('click', async () => {
+            const ok = await copyTextSafe(emailAddress);
+            showCopyTip(copyBtn, ok, ok ? 'Copied' : 'Failed to copy');
+            showContactStatus(
+                ok
+                    ? `Copied ${emailAddress} to clipboard — opening your mail app, or use Open in Gmail above.`
+                    : `Opening mail app for ${emailAddress} — or use Open in Gmail above.`,
+                false
+            );
+        });
+    }
+
+    const footerLinks = document.getElementById('footer-links');
+    if (footerLinks) {
+        footerLinks.innerHTML = `
+            <a href="${escapeHtml(githubUrl)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile" class="footer-icon-link">
+                <i class="ph-fill ph-github-logo text-xl" aria-hidden="true"></i>
+            </a>
+            <a href="${escapeHtml(linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile" class="footer-icon-link">
+                <i class="ph-fill ph-linkedin-logo text-xl" aria-hidden="true"></i>
+            </a>
+            <span class="copy-wrap">
+                <a id="footer-email-link" href="mailto:${escapeHtml(emailAddress)}" aria-label="Send email to ${escapeHtml(emailAddress)}" title="Email ${escapeHtml(emailAddress)}" class="footer-icon-link">
+                    <i class="ph-fill ph-envelope text-xl" aria-hidden="true"></i>
+                </a>
+                <span id="footer-email-tip" class="copy-tip" role="status"></span>
+            </span>
+        `;
+
+        const footerEmailLink = document.getElementById('footer-email-link');
+        const footerEmailTip = document.getElementById('footer-email-tip');
+        const showFooterTip = createTipController(footerEmailTip, 2200);
+        footerEmailLink?.addEventListener('click', async () => {
+            const ok = await copyTextSafe(emailAddress);
+            showFooterTip(null, ok, ok ? 'Copied email' : 'Copy failed');
+            showContactStatus(
+                ok
+                    ? `Copied ${emailAddress} to clipboard — opening your mail app, or use Open in Gmail above.`
+                    : `Opening mail app for ${emailAddress} — or use Open in Gmail above.`,
+                false
+            );
+        });
+    }
+});

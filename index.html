@@ -4,26 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yosedie | AI Engineer Portfolio</title>
-
-    <!-- Anti right-click: registered first, capture phase, blocks native menu everywhere -->
-    <script>
-        (function () {
-            'use strict';
-            function blockContext(e) {
-                e.preventDefault();             // cancels the browser's native context menu
-                e.stopImmediatePropagation();   // smothers any other contextmenu handler
-                if (window.__ctxOpen) window.__ctxOpen(e); // hand over to the custom menu
-                return false;
-            }
-            // window capture runs before document capture; both layers armed for redundancy
-            window.addEventListener('contextmenu', blockContext, { capture: true });
-            document.addEventListener('contextmenu', blockContext, { capture: true });
-        })();
-    </script>
+    <title>Yosedie | AI &amp; Security Systems Engineer</title>
 
     <meta name="description"
-        content="Portfolio of Yosedie, an AI Engineer building agentic AI systems, LLM applications, computer vision pipelines, and AI security & GRC defenses.">
+        content="Portfolio of Yosedie, an AI Engineer building agentic AI systems, computer vision pipelines, full-stack production platforms, and AI security defenses.">
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="https://github.com/yosedie.png">
@@ -32,54 +16,40 @@
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://yosedie.github.io/">
-    <meta property="og:title" content="Yosedie | AI Engineer Portfolio">
+    <meta property="og:title" content="Yosedie | AI &amp; Security Systems Engineer">
     <meta property="og:description"
-        content="AI Engineer specializing in Agentic AI, Computer Vision, AI Security, and Governance (GRC). 70+ certifications from Google, NVIDIA, and Cisco.">
+        content="Agentic AI, computer vision pipelines, AI security &amp; GRC defenses, and real engineering case studies.">
     <meta property="og:image" content="https://github.com/yosedie.png">
-    <meta property="og:image:alt" content="Yosedie - AI Engineer">
+    <meta property="og:image:alt" content="Yosedie — AI Engineer">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://yosedie.github.io/">
-    <meta name="twitter:title" content="Yosedie | AI Engineer Portfolio">
+    <meta name="twitter:title" content="Yosedie | AI &amp; Security Systems Engineer">
     <meta name="twitter:description"
-        content="AI Engineer specializing in Agentic AI, Computer Vision, AI Security, and GRC.">
+        content="AI Engineer building local agentic workflows, computer vision systems, and security guardrails.">
     <meta name="twitter:image" content="https://github.com/yosedie.png">
 
-    <!-- Theme Color -->
-    <meta name="theme-color" content="#4f46e5">
-    <meta name="msapplication-TileColor" content="#4f46e5">
-
-    <!-- Canonical URL -->
+    <meta name="theme-color" content="#F7F6F1">
     <link rel="canonical" href="https://yosedie.github.io/">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
 
-    <!-- Tailwind CSS (for layout utilities) -->
+    <!-- CSP & Tailwind Utilities -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; img-src 'self' data: https:; connect-src 'self' https://unpkg.com; object-src 'none'; base-uri 'self'; form-action 'self'">
     <script src="js/tailwind.play.js?v=1"></script>
-    <script>
-        if (typeof tailwind !== 'undefined') {
-            tailwind.config = { darkMode: 'class' };
-        }
-    </script>
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="css/style.css?v=12">
+    <link rel="stylesheet" href="css/style.css?v=13">
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"
-        integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
-        crossorigin="anonymous"></script>
-
-    <!-- Icons (Phosphor Icons - lightweight and clean) -->
+    <!-- Icons (Phosphor Icons) -->
     <script src="https://unpkg.com/@phosphor-icons/web@2.1.2/src/index.js"
         integrity="sha384-J7cw2fbG1T4C5MirTVUxsZGaMfw2m0XsCgOQEqUvB1OF9VIsHWuZF1GmyVRzs7eu"
         crossorigin="anonymous"></script>
@@ -94,8 +64,8 @@
         "mainEntity": {
             "@type": "Person",
             "name": "Yosedie",
-            "jobTitle": "AI Engineer",
-            "description": "AI Engineer specializing in Machine Learning, Cloud Technologies, and Full-Stack Development",
+            "jobTitle": "AI & Security Systems Engineer",
+            "description": "AI Engineer specializing in agentic AI systems, computer vision, AI security, and full-stack software.",
             "url": "https://yosedie.github.io",
             "image": "https://github.com/yosedie.png",
             "email": "ryosedie@gmail.com",
@@ -106,573 +76,315 @@
             "alumniOf": [
                 {
                     "@type": "EducationalOrganization",
-                    "name": "ISTTS"
+                    "name": "Institut Sains dan Teknologi Terpadu Surabaya (iSTTS)"
                 }
             ],
             "knowsAbout": [
-                "Artificial Intelligence",
-                "Machine Learning",
-                "Cloud Computing",
-                "Full-Stack Development",
-                "React",
-                "Node.js",
+                "Agentic AI",
+                "Computer Vision",
+                "AI Security",
                 "Python",
+                "PyTorch",
+                "TypeScript",
                 "Google Cloud Platform"
             ]
         },
         "hasPart": [
             {
                 "@type": "CreativeWork",
-                "name": "NewNational E-Commerce System",
-                "description": "Enterprise-grade home appliance e-commerce platform with Fastify and TypeScript"
-            },
-            {
-                "@type": "CreativeWork",
-                "name": "GiziSehat - Smart Nutrition Assistant",
-                "description": "AI-based mobile health assistant with Gemini AI for calorie analysis"
-            },
-            {
-                "@type": "CreativeWork",
                 "name": "Intelligent Carpet Analysis System",
-                "description": "Computer Vision system for automated carpet quality analysis"
+                "description": "FastAPI + ONNX multi-model computer vision pipeline for carpet material verification and valuation"
+            },
+            {
+                "@type": "CreativeWork",
+                "name": "Local AI Tools",
+                "description": "Offline-first ReAct agent runtime with Whisper STT, Kokoro TTS, and BGE-M3 RAG"
+            },
+            {
+                "@type": "CreativeWork",
+                "name": "CV Dropboks Operations PWA",
+                "description": "TypeScript PWA & PostgreSQL 4-warehouse system with WhatsApp anti-fraud confirmation"
             }
         ]
     }
     </script>
 </head>
 
-<body class="antialiased text-gray-800 bg-gray-50">
+<body class="antialiased">
 
-    <!-- Skip to main content for accessibility -->
-    <a href="#hero" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-indigo-600 focus:text-white focus:rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
-        Skip to main content
-    </a>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
 
-    <!-- Light 3D Background -->
-    <div id="bg-3d" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div class="floating-shape shape-1"></div>
-        <div class="floating-shape shape-2"></div>
-        <div class="floating-shape shape-3"></div>
-        <div class="floating-shape shape-4"></div>
-        <div class="floating-shape shape-5"></div>
-    </div>
-    <!-- Cursor Glow -->
-    <div class="cursor-glow" id="cursor-glow"></div>
+    <!-- Compact Responsive Top Navigation -->
+    <header class="site-header" id="site-header">
+        <div class="header-inner">
+            <a class="site-logo" href="#hero" aria-label="Yosedie home">
+                <span class="logo-sprite" aria-hidden="true">
+                    <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+                        <rect x="4" y="8" width="20" height="16" rx="7" fill="#EFF6FF" stroke="#1C1917" stroke-width="2.2" />
+                        <line x1="14" y1="3" x2="14" y2="8" stroke="#1C1917" stroke-width="2.2" stroke-linecap="round" />
+                        <circle cx="14" cy="3" r="2" fill="#EA580C" />
+                        <circle cx="10.5" cy="15.5" r="1.7" fill="#1C1917" />
+                        <circle cx="17.5" cy="15.5" r="1.7" fill="#1C1917" />
+                        <path d="M11.5 19.2c1.4 1.2 3.6 1.2 5 0" stroke="#1C1917" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                </span>
+                <span class="logo-text">Yosedie</span>
+                <span class="logo-badge">AI/SEC</span>
+            </a>
 
-    <!-- Effects Config Button -->
-    <button id="rain-config-btn" type="button"
-        class="fixed bottom-4 right-4 z-50 p-3 bg-white/90 backdrop-blur-md rounded-full shadow-lg hover:bg-white transition-colors group border border-gray-200/70"
-        aria-label="Effects Settings"
-        aria-expanded="false"
-        aria-controls="rain-config-panel"
-        title="Toggle visual effects settings">
-        <i class="ph ph-sliders text-xl text-indigo-600 group-hover:scale-110 transition-transform" aria-hidden="true"></i>
-    </button>
+            <nav class="site-nav" aria-label="Primary">
+                <button id="menu-button" class="menu-button ink-btn ink-btn-ghost" type="button"
+                    popovertarget="site-menu" popovertargetaction="toggle"
+                    aria-controls="site-menu" aria-expanded="false">
+                    <i class="ph-bold ph-list" aria-hidden="true"></i>
+                    <span>Menu</span>
+                </button>
 
-    <!-- Effects Config Panel -->
-    <div id="rain-config-panel" role="region" aria-label="Effects Settings" inert
-        class="fixed bottom-20 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-200/70 p-4 transform translate-x-[120%] transition-transform duration-300 ease-out max-h-[calc(100dvh-6.5rem)] overflow-y-auto">
-        <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-bold text-gray-800 flex items-center gap-2">
-                <i class="ph ph-sparkle text-indigo-600" aria-hidden="true"></i>
-                Effects Settings
-            </h2>
-            <button id="rain-config-close" type="button" aria-label="Close effects settings"
-                class="p-1 text-gray-500 hover:text-gray-700 rounded-lg transition-colors">
-                <i class="ph ph-x text-lg" aria-hidden="true"></i>
-            </button>
-        </div>
+                <ul id="site-menu" class="site-menu" popover="auto">
+                    <li><a href="#hero" data-nav-target="hero" aria-current="page">Start</a></li>
+                    <li><a href="#projects" data-nav-target="projects">Projects</a></li>
+                    <li><a href="#playground" data-nav-target="playground">Arcade</a></li>
+                    <li><a href="#about" data-nav-target="about">About</a></li>
+                    <li><a href="#experience" data-nav-target="experience">Journey</a></li>
+                    <li><a href="#contact" data-nav-target="contact">Contact</a></li>
+                </ul>
+            </nav>
 
-        <!-- Motion Effects Section -->
-        <div class="mb-3 pb-3 border-b border-gray-100">
-            <p class="text-[11px] text-gray-500 uppercase tracking-wide mb-2 font-semibold">Motion Effects</p>
-            <div class="grid grid-cols-2 gap-x-3 gap-y-2">
-                <label for="tilt-toggle" class="flex items-center justify-between cursor-pointer gap-1.5">
-                    <span class="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                        <i class="ph ph-cube text-indigo-500" aria-hidden="true"></i> 3D Tilt
-                    </span>
-                    <span class="relative inline-flex items-center shrink-0">
-                        <input type="checkbox" id="tilt-toggle" class="sr-only peer" checked>
-                        <span class="w-9 h-5 bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></span>
-                    </span>
-                </label>
-
-                <label for="float-toggle" class="flex items-center justify-between cursor-pointer gap-1.5">
-                    <span class="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                        <i class="ph ph-wind text-pink-500" aria-hidden="true"></i> Float
-                    </span>
-                    <span class="relative inline-flex items-center shrink-0">
-                        <input type="checkbox" id="float-toggle" class="sr-only peer" checked>
-                        <span class="w-9 h-5 bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></span>
-                    </span>
-                </label>
-
-                <label for="glow-toggle" class="flex items-center justify-between cursor-pointer gap-1.5">
-                    <span class="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                        <i class="ph ph-cursor text-amber-500" aria-hidden="true"></i> Glow
-                    </span>
-                    <span class="relative inline-flex items-center shrink-0">
-                        <input type="checkbox" id="glow-toggle" class="sr-only peer" checked>
-                        <span class="w-9 h-5 bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></span>
-                    </span>
-                </label>
-
-                <label for="particles-toggle" class="flex items-center justify-between cursor-pointer gap-1.5">
-                    <span class="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                        <i class="ph ph-circles-three text-purple-500" aria-hidden="true"></i> Particles
-                    </span>
-                    <span class="relative inline-flex items-center shrink-0">
-                        <input type="checkbox" id="particles-toggle" class="sr-only peer" checked>
-                        <span class="w-9 h-5 bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></span>
-                    </span>
-                </label>
+            <div class="header-toys">
+                <button id="rain-toggle-btn" type="button" class="toy-toggle ink-btn ink-btn-ghost"
+                    aria-pressed="false" title="Toggle cozy pixel rain over the page">
+                    <i class="ph-bold ph-cloud-rain" aria-hidden="true"></i>
+                    <span>Rain</span>
+                </button>
+                <button id="sound-toggle-btn" type="button" class="toy-toggle ink-btn ink-btn-ghost"
+                    aria-pressed="false" title="Toggle retro 8-bit click sounds">
+                    <i class="ph-bold ph-speaker-slash" aria-hidden="true"></i>
+                    <span>SFX</span>
+                </button>
             </div>
         </div>
+    </header>
 
-        <!-- Audio Section -->
-        <div class="mb-3 pb-3 border-b border-gray-100">
-            <p class="text-[11px] text-gray-500 uppercase tracking-wide mb-2 font-semibold">Audio</p>
-            <div class="grid grid-cols-2 gap-2 mb-2.5">
-                <div>
-                    <label for="bgm-style" class="text-xs font-medium text-gray-700 flex items-center gap-1 mb-1">
-                        <i class="ph ph-music-notes text-teal-600" aria-hidden="true"></i> BGM Style
-                    </label>
-                    <select id="bgm-style"
-                        class="w-full text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg p-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-300">
-                        <option value="ambient">Ambient Pads</option>
-                        <option value="lofi">Lo-fi Chill</option>
-                        <option value="synthwave">Synthwave</option>
-                        <option value="zen">Zen Pluck</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="sfx-style" class="text-xs font-medium text-gray-700 flex items-center gap-1 mb-1">
-                        <i class="ph ph-speaker-high text-teal-600" aria-hidden="true"></i> SFX Style
-                    </label>
-                    <select id="sfx-style"
-                        class="w-full text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg p-1.5 cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-300">
-                        <option value="soft">Soft</option>
-                        <option value="retro">Retro 8-bit</option>
-                        <option value="cyber">Cyber UI</option>
-                        <option value="clicky">Mechanical</option>
-                    </select>
-                </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <div class="flex justify-between mb-1">
-                        <label for="bgm-vol" class="text-xs font-medium text-gray-700">BGM Vol</label>
-                        <span id="bgm-vol-value" class="text-xs text-teal-700 font-semibold">25%</span>
-                    </div>
-                    <input type="range" id="bgm-vol" min="0" max="100" value="25"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600">
-                </div>
-                <div>
-                    <div class="flex justify-between mb-1">
-                        <label for="sfx-vol" class="text-xs font-medium text-gray-700">SFX Vol</label>
-                        <span id="sfx-vol-value" class="text-xs text-teal-700 font-semibold">50%</span>
-                    </div>
-                    <input type="range" id="sfx-vol" min="0" max="100" value="50"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-teal-600">
-                </div>
-            </div>
-        </div>
+    <main id="main-content" class="portfolio-main">
 
-        <!-- Rain Effect Section -->
-        <div class="mb-3 pb-3 border-b border-gray-100">
-            <p class="text-[11px] text-gray-500 uppercase tracking-wide mb-2 font-semibold">Rain Effect</p>
-            <div class="grid grid-cols-2 gap-3 mb-2.5">
-                <label for="rain-toggle" class="flex items-center justify-between cursor-pointer gap-1.5">
-                    <span class="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                        <i class="ph ph-cloud-rain text-blue-500" aria-hidden="true"></i> Rain
-                    </span>
-                    <span class="relative inline-flex items-center shrink-0">
-                        <input type="checkbox" id="rain-toggle" class="sr-only peer" checked>
-                        <span class="w-9 h-5 bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></span>
-                    </span>
-                </label>
-
-                <label for="matrix-toggle" class="flex items-center justify-between cursor-pointer gap-1.5">
-                    <span class="text-xs font-medium text-gray-700 flex items-center gap-1.5">
-                        <i class="ph ph-terminal-window text-green-600" aria-hidden="true"></i> Matrix
-                    </span>
-                    <span class="relative inline-flex items-center shrink-0">
-                        <input type="checkbox" id="matrix-toggle" class="sr-only peer">
-                        <span class="w-9 h-5 bg-gray-200 peer-focus-visible:ring-2 peer-focus-visible:ring-green-400 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-600"></span>
-                    </span>
-                </label>
-            </div>
-
-            <div class="grid grid-cols-2 gap-x-3 gap-y-2 mb-2.5">
-                <div>
-                    <div class="flex justify-between mb-0.5">
-                        <label for="drop-count" class="text-xs font-medium text-gray-700">Drops</label>
-                        <span id="drop-count-value" class="text-xs text-indigo-600 font-semibold">50</span>
-                    </div>
-                    <input type="range" id="drop-count" min="50" max="600" value="50"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                </div>
-                <div>
-                    <div class="flex justify-between mb-0.5">
-                        <label for="drop-speed" class="text-xs font-medium text-gray-700">Speed</label>
-                        <span id="drop-speed-value" class="text-xs text-indigo-600 font-semibold">5</span>
-                    </div>
-                    <input type="range" id="drop-speed" min="5" max="30" value="5"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                </div>
-                <div>
-                    <div class="flex justify-between mb-0.5">
-                        <label for="wind" class="text-xs font-medium text-gray-700">Wind</label>
-                        <span id="wind-value" class="text-xs text-indigo-600 font-semibold">1</span>
-                    </div>
-                    <input type="range" id="wind" min="-10" max="10" value="1"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                </div>
-                <div>
-                    <div class="flex justify-between mb-0.5">
-                        <label for="cursor-repel" class="text-xs font-medium text-gray-700">Repel</label>
-                        <span id="cursor-repel-value" class="text-xs text-indigo-600 font-semibold">1</span>
-                    </div>
-                    <input type="range" id="cursor-repel" min="0" max="20" value="1"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                </div>
-                <div class="col-span-2">
-                    <div class="flex justify-between mb-0.5">
-                        <label for="water-rise" class="text-xs font-medium text-gray-700">Water Rise</label>
-                        <span id="water-rise-value" class="text-xs text-indigo-600 font-semibold">0.01</span>
-                    </div>
-                    <input type="range" id="water-rise" min="0" max="1" step="0.01" value="0.01"
-                        class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
-                </div>
-            </div>
-
-            <button id="reset-water-btn" type="button"
-                class="w-full px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg font-medium text-xs hover:bg-indigo-100 transition-colors flex items-center justify-center gap-1.5">
-                <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
-                Reset Water Level
-            </button>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="flex gap-2">
-            <button id="disable-all-effects" type="button"
-                class="flex-1 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium text-xs hover:bg-gray-200 transition-colors flex items-center justify-center gap-1">
-                <i class="ph ph-power" aria-hidden="true"></i> All Off
-            </button>
-            <button id="enable-all-effects" type="button"
-                class="flex-1 px-3 py-2 bg-indigo-100 text-indigo-700 rounded-lg font-medium text-xs hover:bg-indigo-200 transition-colors flex items-center justify-center gap-1">
-                <i class="ph ph-sparkle" aria-hidden="true"></i> All On
-            </button>
-        </div>
-    </div>
-
-    <!-- Mobile Menu Button -->
-    <button id="mobile-menu-btn" type="button"
-        class="fixed top-4 right-4 z-50 p-2.5 bg-white/90 backdrop-blur-md rounded-full shadow-lg md:hidden hover:bg-white transition-colors border border-gray-200/70"
-        aria-label="Toggle Menu"
-        aria-expanded="false"
-        aria-controls="sidebar">
-        <i class="ph ph-list text-2xl text-indigo-600" id="mobile-menu-icon" aria-hidden="true"></i>
-    </button>
-
-    <!-- Sidebar Navigation -->
-    <aside id="sidebar"
-        class="sidebar transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col h-screen glass-effect border-r border-gray-200/50">
-        <div id="sidebar-header" class="p-8 pb-4">
-            <!-- Dynamic: Name + Title -->
-        </div>
-
-        <nav aria-label="Primary" class="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-            <a href="#hero" data-section="hero" class="sidebar-nav-link group">
-                <i class="ph ph-house text-xl mr-3 group-hover:text-indigo-600 transition-colors" aria-hidden="true"></i>
-                <span>Home</span>
-            </a>
-            <a href="#about" data-section="about" class="sidebar-nav-link group">
-                <i class="ph ph-user text-xl mr-3 group-hover:text-pink-500 transition-colors" aria-hidden="true"></i>
-                <span>About Me</span>
-            </a>
-            <a href="#skills" data-section="skills" class="sidebar-nav-link group">
-                <i class="ph ph-code text-xl mr-3 group-hover:text-blue-500 transition-colors" aria-hidden="true"></i>
-                <span>Skills</span>
-            </a>
-            <a href="#projects" data-section="projects" class="sidebar-nav-link group">
-                <i class="ph ph-rocket-launch text-xl mr-3 group-hover:text-purple-500 transition-colors" aria-hidden="true"></i>
-                <span>Projects</span>
-            </a>
-            <a href="#certifications" data-section="certifications" class="sidebar-nav-link group">
-                <i class="ph ph-medal text-xl mr-3 group-hover:text-teal-500 transition-colors" aria-hidden="true"></i>
-                <span>Certifications</span>
-            </a>
-            <a href="#experience" data-section="experience" class="sidebar-nav-link group">
-                <i class="ph ph-briefcase text-xl mr-3 group-hover:text-amber-500 transition-colors" aria-hidden="true"></i>
-                <span>Experience</span>
-            </a>
-            <a href="#github-stats" data-section="github-stats" class="sidebar-nav-link group">
-                <i class="ph ph-github-logo text-xl mr-3 group-hover:text-gray-800 transition-colors" aria-hidden="true"></i>
-                <span>GitHub Stats</span>
-            </a>
-            <a href="#learning" data-section="learning" class="sidebar-nav-link group">
-                <i class="ph ph-book-open text-xl mr-3 group-hover:text-green-500 transition-colors" aria-hidden="true"></i>
-                <span>Learning</span>
-            </a>
-            <a href="#contact" data-section="contact" class="sidebar-nav-link group">
-                <i class="ph ph-envelope text-xl mr-3 group-hover:text-red-500 transition-colors" aria-hidden="true"></i>
-                <span>Contact</span>
-            </a>
-        </nav>
-
-        <div id="sidebar-footer"
-            class="p-6 border-t border-gray-100/50 bg-gradient-to-b from-transparent to-indigo-50/50">
-            <!-- Dynamic: Social Links + Copyright -->
-        </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-content relative z-10">
-
-        <!-- Hero Section -->
-        <section id="hero"
-            class="min-h-screen flex items-center justify-center relative overflow-hidden hero-bg px-6 py-20 section-padding">
-            <!-- Decorative background blobs -->
-            <div
-                class="absolute top-1/4 -right-10 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob">
-            </div>
-            <div
-                class="absolute top-1/4 -left-10 w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000">
-            </div>
-            <div
-                class="absolute bottom-1/4 left-1/3 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000">
-            </div>
-
-            <div id="hero-content" class="w-full min-w-0 max-w-4xl mx-auto text-center relative z-10 space-y-8">
-                <!-- Dynamic: Avatar, Heading, Description, Buttons, Tech Stack -->
-            </div>
-        </section>
-
-        <!-- About Section -->
-        <section id="about" class="section-padding bg-white relative">
-            <div class="container mx-auto px-6 max-w-6xl">
-                <div id="about-content" class="grid md:grid-cols-2 gap-12 items-center">
-                    <!-- Dynamic: About text, highlights, quick facts -->
+        <!-- 1. HERO + INTERACTIVE COMPANION -->
+        <section id="hero" class="hero-section">
+            <div class="section-shell">
+                <div id="hero-content" class="hero-grid">
+                    <!-- Populated from portfolioData -->
                 </div>
             </div>
         </section>
 
-        <!-- Skills Section -->
-        <section id="skills" class="section-padding bg-gray-50/50">
-            <div class="container mx-auto px-6 max-w-6xl">
-                <div class="text-center mb-16 animate-on-scroll">
-                    <h2 class="text-4xl font-bold mb-4">Technical <span class="text-indigo-600">Arsenal</span></h2>
-                    <p class="text-gray-600 max-w-2xl mx-auto">My proficiency across various technologies and tools.</p>
+        <!-- 2. FEATURED PROJECTS (PROBLEM -> SOLUTION -> OUTCOME) -->
+        <section id="projects" class="section-band section-alt">
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <p class="pixel-kicker">QUEST LOG · SELECTED ENGINEERING</p>
+                        <h2 class="section-title">Problems tackled &amp; systems shipped</h2>
+                        <p class="section-subtitle">
+                            Every project starts with a concrete bottleneck. Read the full problem statement, architecture decisions, and outcome below.
+                        </p>
+                    </div>
+                    <div class="projects-head-actions">
+                        <a id="projects-github-link" href="https://github.com/yosedie?tab=repositories" target="_blank" rel="noopener noreferrer"
+                            class="ink-btn ink-btn-white">
+                            <i class="ph-bold ph-github-logo" aria-hidden="true"></i>
+                            All Repositories
+                        </a>
+                        <button type="button" id="toggle-all-specs-btn" class="ink-btn ink-btn-white"
+                            commandfor="projects-container" command="--toggle-all" aria-expanded="false">
+                            <i class="ph-bold ph-arrows-out-line-vertical" aria-hidden="true"></i>
+                            <span class="label-expand">Expand All Notes</span>
+                            <span class="label-collapse">Collapse All Notes</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="grid lg:grid-cols-2 gap-12 items-start">
-                    <!-- Chart -->
-                    <div
-                        class="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-gray-100 animate-on-scroll h-full flex flex-col justify-center">
-                        <h3 class="text-lg font-bold text-gray-800 mb-6 text-center">Skill Distribution</h3>
-                        <div class="relative h-64 md:h-80 w-full">
-                            <canvas id="skillsChart"></canvas>
+                <!-- Project Category Filter -->
+                <div class="filter-bar" role="group" aria-label="Filter projects by domain">
+                    <button type="button" class="filter-chip" data-project-filter="all" aria-pressed="true">All Quests (8)</button>
+                    <button type="button" class="filter-chip" data-project-filter="ai-cv" aria-pressed="false">AI &amp; Vision (3)</button>
+                    <button type="button" class="filter-chip" data-project-filter="systems" aria-pressed="false">Systems &amp; Web (3)</button>
+                    <button type="button" class="filter-chip" data-project-filter="research-games" aria-pressed="false">Games &amp; Simulation (2)</button>
+                </div>
+
+                <div id="projects-container" class="projects-list" aria-live="polite">
+                    <!-- Dynamic Quest Case Studies -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. PLAYABLE MINI-GAME ARCADE + FOCUS TRACKS -->
+        <section id="playground" class="section-band">
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <p class="pixel-kicker">MINI-GAME · PROMPT SHIELD</p>
+                        <h2 class="section-title">Swat the injections, guard the agent</h2>
+                        <p class="section-subtitle">
+                            Defend Mochi from falling prompt-injection bugs for 20 seconds: tap or click the red attacks before they cross the shield, and let safe requests pass.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="playground-grid">
+                    <!-- Playable Arcade Cabinet -->
+                    <div class="ink-card arcade-cabinet">
+                        <div class="arcade-topbar">
+                            <div class="arcade-hud" aria-live="polite">
+                                <span class="hud-stat"><span class="hud-label">SCORE</span> <strong id="arcade-score">0</strong></span>
+                                <span class="hud-stat"><span class="hud-label">TIME</span> <strong id="arcade-time">20s</strong></span>
+                                <span class="hud-stat"><span class="hud-label">SHIELD</span> <strong id="arcade-hearts">3/3</strong></span>
+                                <span class="hud-stat"><span class="hud-label">BEST</span> <strong id="arcade-best">0</strong></span>
+                            </div>
+                            <button type="button" id="arcade-start-btn" class="ink-btn ink-btn-primary ink-btn-sm">
+                                <i class="ph-bold ph-play" aria-hidden="true"></i>
+                                <span>Start Round</span>
+                            </button>
+                        </div>
+
+                        <div class="arcade-stage-wrap">
+                            <canvas id="arcade-canvas" width="600" height="330" aria-label="Prompt Shield mini-game canvas"></canvas>
+                            <div id="arcade-overlay" class="arcade-overlay">
+                                <p class="pixel-stamp">PRESS START TO DEFEND</p>
+                                <p id="arcade-overlay-msg" class="arcade-overlay-msg">
+                                    Tap or click red injection bugs (+10). Let mint prompts reach Mochi (+5).
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="arcade-footer">
+                            <span id="arcade-status-line" class="arcade-status" role="status">Ready when you are.</span>
+                            <div class="arcade-legend" aria-hidden="true">
+                                <span class="legend-bug">Red = Swat (-Bug)</span>
+                                <span class="legend-safe">Mint = Let pass</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Dynamic Skills Grid -->
-                    <div id="skills-container" class="space-y-8 animate-on-scroll delay-100">
-                        <!-- Skills will be loaded here from js/data.js -->
+                    <!-- Current Focus & Open Source Shelf -->
+                    <div class="focus-column">
+                        <div class="ink-card focus-panel">
+                            <p class="pixel-kicker">SIDE QUESTS · CURRENT RESEARCH</p>
+                            <h3 class="focus-heading">What I'm exploring right now</h3>
+                            <div id="learning-container" class="focus-list">
+                                <!-- Dynamic from portfolioData.learning -->
+                            </div>
+                            <div class="focus-cta-row">
+                                <a href="https://github.com/yosedie?tab=repositories" target="_blank" rel="noopener noreferrer"
+                                    class="ink-btn ink-btn-dark w-full justify-center">
+                                    <i class="ph-bold ph-git-branch" aria-hidden="true"></i>
+                                    Browse 25+ GitHub Repositories
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Projects Section -->
-        <section id="projects" class="section-padding bg-white relative">
-            <div class="container mx-auto px-6 max-w-6xl">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-12 animate-on-scroll">
-                    <div>
-                        <h2 class="text-4xl font-bold text-gray-900 mb-2">Featured <span
-                                class="text-indigo-600">Projects</span></h2>
-                        <p class="text-gray-600">A selection of my recent work.</p>
+        <!-- 4. ABOUT & ENGINEERING LOADOUT -->
+        <section id="about" class="section-band section-alt">
+            <div class="section-shell">
+                <div id="about-content" class="about-layout">
+                    <!-- Dynamic About -->
+                </div>
+                <div class="loadout-block">
+                    <div class="loadout-header">
+                        <p class="pixel-kicker">INVENTORY · TOOLS &amp; STACK</p>
+                        <h3 class="loadout-title">Languages, frameworks &amp; infrastructure</h3>
                     </div>
-                    <a id="projects-github-link" href="#" target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center gap-2 text-indigo-600 font-semibold hover:text-indigo-700 transition-colors">
-                        View GitHub <i class="ph-bold ph-arrow-right" aria-hidden="true"></i>
+                    <div id="skills-container" class="loadout-grid">
+                        <!-- Dynamic Skills -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. EXPERIENCE, EDUCATION & CREDENTIALS -->
+        <section id="experience" class="section-band">
+            <div class="section-shell">
+                <div class="section-head">
+                    <div>
+                        <p class="pixel-kicker">CHARACTER LOG · EXPERIENCE &amp; STUDY</p>
+                        <h2 class="section-title">Journey &amp; verified credentials</h2>
+                        <p class="section-subtitle">Engineering roles, Master's research in Intelligent Systems, and cloud/security certifications.</p>
+                    </div>
+                    <a href="https://www.linkedin.com/in/yosedie/" target="_blank" rel="noopener noreferrer"
+                        class="ink-btn ink-btn-white">
+                        <i class="ph-bold ph-linkedin-logo" aria-hidden="true"></i>
+                        LinkedIn Profile
                     </a>
                 </div>
 
-                <div id="projects-container" class="grid md:grid-cols-2 gap-8" aria-live="polite">
-                    <!-- Dynamic Project Content -->
-                    <!-- Skeleton Loading -->
-                    <div class="project-card animate-pulse">
-                        <div class="h-48 bg-gray-200 rounded-t-xl"></div>
-                        <div class="p-6 space-y-4">
-                            <div class="h-6 bg-gray-200 rounded w-3/4"></div>
-                            <div class="h-4 bg-gray-200 rounded w-full"></div>
-                            <div class="h-4 bg-gray-200 rounded w-2/3"></div>
-                            <div class="flex gap-2">
-                                <div class="h-6 bg-gray-200 rounded w-16"></div>
-                                <div class="h-6 bg-gray-200 rounded w-16"></div>
-                            </div>
+                <div class="journey-grid">
+                    <div class="ink-card journey-panel">
+                        <h3 class="panel-heading"><i class="ph-bold ph-briefcase" aria-hidden="true"></i> Experience</h3>
+                        <div id="experience-container" class="timeline-list">
+                            <!-- Dynamic Experience -->
                         </div>
                     </div>
-                    <div class="project-card animate-pulse">
-                        <div class="h-48 bg-gray-200 rounded-t-xl"></div>
-                        <div class="p-6 space-y-4">
-                            <div class="h-6 bg-gray-200 rounded w-3/4"></div>
-                            <div class="h-4 bg-gray-200 rounded w-full"></div>
-                            <div class="h-4 bg-gray-200 rounded w-2/3"></div>
-                            <div class="flex gap-2">
-                                <div class="h-6 bg-gray-200 rounded w-16"></div>
-                                <div class="h-6 bg-gray-200 rounded w-16"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
 
-        <!-- Certifications Section -->
-        <section id="certifications" class="section-padding bg-gray-50/50">
-            <div class="container mx-auto px-6 max-w-6xl">
-                <div class="text-center mb-12 animate-on-scroll">
-                    <h2 class="text-4xl font-bold mb-4">Licenses & <span class="text-indigo-600">Certifications</span>
-                    </h2>
-                    <p class="text-gray-600 max-w-2xl mx-auto">Continuous professional development
-                        and validated
-                        expertise.</p>
-                </div>
-
-                <!-- Certification Category Tabs -->
-                <div class="flex flex-wrap justify-center gap-3 mb-8 animate-on-scroll" role="group" aria-label="Certification categories">
-                    <button type="button" aria-pressed="true"
-                        class="cert-tab active px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 bg-indigo-600 text-white shadow-lg hover:shadow-xl"
-                        data-category="all">
-                        All
-                    </button>
-                    <button type="button" aria-pressed="false"
-                        class="cert-tab px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-gray-700 shadow hover:shadow-md border border-gray-200"
-                        data-category="ai-ml">
-                        <i class="ph-fill ph-brain mr-1" aria-hidden="true"></i> AI/ML
-                    </button>
-                    <button type="button" aria-pressed="false"
-                        class="cert-tab px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-gray-700 shadow hover:shadow-md border border-gray-200"
-                        data-category="cloud">
-                        <i class="ph-fill ph-cloud mr-1" aria-hidden="true"></i> Cloud
-                    </button>
-                    <button type="button" aria-pressed="false"
-                        class="cert-tab px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-gray-700 shadow hover:shadow-md border border-gray-200"
-                        data-category="security">
-                        <i class="ph-fill ph-shield mr-1" aria-hidden="true"></i> Security
-                    </button>
-                    <button type="button" aria-pressed="false"
-                        class="cert-tab px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-gray-700 shadow hover:shadow-md border border-gray-200"
-                        data-category="programming">
-                        <i class="ph-fill ph-code mr-1" aria-hidden="true"></i> Programming
-                    </button>
-                </div>
-
-                <div id="certifications-container" class="cert-grid animate-on-scroll">
-                    <!-- Certifications will be loaded here from js/data.js -->
-                </div>
-            </div>
-        </section>
-
-        <!-- Experience Section -->
-        <section id="experience"
-            class="section-padding bg-gradient-to-br from-indigo-50 to-white relative overflow-hidden">
-            <div class="container mx-auto px-6 max-w-4xl relative z-10">
-                <div class="text-center mb-10 animate-on-scroll">
-                    <h2 class="text-4xl font-bold mb-4">Professional <span class="text-indigo-600">Journey</span></h2>
-                    <p class="text-gray-600">Building scalable AI systems and software solutions.</p>
-                </div>
-
-                <!-- Timeline Container -->
-                <div id="experience-container" class="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mb-12" aria-live="polite">
-                    <!-- Skeleton Loading -->
-                    <div class="animate-pulse space-y-6">
-                        <div class="relative pl-8 pb-6 border-l border-gray-200">
-                            <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-200"></div>
-                            <div class="h-4 bg-gray-200 rounded w-24 mb-2"></div>
-                            <div class="h-6 bg-gray-200 rounded w-48 mb-2"></div>
-                            <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                            <div class="h-3 bg-gray-200 rounded w-full"></div>
-                        </div>
-                        <div class="relative pl-8 border-l-0">
-                            <div class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-200"></div>
-                            <div class="h-4 bg-gray-200 rounded w-24 mb-2"></div>
-                            <div class="h-6 bg-gray-200 rounded w-48 mb-2"></div>
-                            <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                            <div class="h-3 bg-gray-200 rounded w-full"></div>
+                    <div class="ink-card journey-panel">
+                        <h3 class="panel-heading"><i class="ph-bold ph-graduation-cap" aria-hidden="true"></i> Education</h3>
+                        <div id="education-container" class="timeline-list">
+                            <!-- Dynamic Education -->
                         </div>
                     </div>
                 </div>
 
-                <div id="linkedin-cta"
-                    class="linkedin-cta-card animate-on-scroll hover:scale-[1.02] transition-transform duration-300">
-                    <!-- Dynamic: LinkedIn CTA -->
-                </div>
-            </div>
-        </section>
-
-        <!-- GitHub Stats Section -->
-        <section id="github-stats" class="section-padding bg-white">
-            <div class="container mx-auto px-6 max-w-6xl">
-                <div class="text-center mb-12 animate-on-scroll">
-                    <h2 class="text-4xl font-bold mb-4">GitHub <span class="text-indigo-600">Activity</span></h2>
-                </div>
-
-                <div id="github-stats-container" class="grid grid-cols-1 md:grid-cols-2 gap-6 animate-on-scroll">
-                    <!-- Dynamic: GitHub stats images -->
-                </div>
-            </div>
-        </section>
-
-        <!-- Learning Section -->
-        <section id="learning" class="section-padding bg-gray-50">
-            <div class="container mx-auto px-6 max-w-4xl">
-                <div class="text-center mb-12 animate-on-scroll">
-                    <h2 class="text-4xl font-bold mb-4">Education & <span class="text-indigo-600">Learning</span></h2>
-                    <p class="text-gray-600">Academic foundation and continuous growth.</p>
-                </div>
-
-                <!-- Education Container -->
-                <div id="education-container" class="space-y-4 mb-12" aria-live="polite">
-                    <!-- Skeleton Loading -->
-                    <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm animate-pulse">
-                        <div class="flex justify-between items-start mb-2">
-                            <div class="flex-1">
-                                <div class="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
-                                <div class="h-5 bg-gray-200 rounded w-1/2"></div>
-                            </div>
-                            <div class="h-6 bg-gray-200 rounded w-24"></div>
+                <!-- Certifications Drawer / Grid -->
+                <div id="certifications" class="certs-block">
+                    <div class="certs-head">
+                        <div>
+                            <h3 class="panel-heading">Verified Certifications &amp; Badges</h3>
+                            <p class="text-sm text-stone-700">Filtered across Cloud, AI/ML, Security, and Programming.</p>
                         </div>
-                        <div class="h-4 bg-gray-200 rounded w-2/3 mt-3"></div>
+                        <div class="filter-bar" role="group" aria-label="Certification categories">
+                            <button type="button" class="cert-tab filter-chip" data-category="all" aria-pressed="true">All</button>
+                            <button type="button" class="cert-tab filter-chip" data-category="ai-ml" aria-pressed="false">AI / ML</button>
+                            <button type="button" class="cert-tab filter-chip" data-category="security" aria-pressed="false">Security</button>
+                            <button type="button" class="cert-tab filter-chip" data-category="cloud" aria-pressed="false">Cloud</button>
+                            <button type="button" class="cert-tab filter-chip" data-category="programming" aria-pressed="false">Code</button>
+                        </div>
+                    </div>
+
+                    <div id="certifications-container" class="certs-grid" aria-live="polite">
+                        <!-- Dynamic Certifications -->
                     </div>
                 </div>
-
-                <div id="learning-container" class="grid gap-6 animate-on-scroll">
-                    <!-- Dynamic: Learning topics -->
-                </div>
             </div>
         </section>
 
-        <!-- Contact Section -->
-        <section id="contact" class="section-padding bg-white pb-32">
-            <div class="container mx-auto px-6 max-w-4xl text-center">
-                <div id="contact-content" class="animate-on-scroll">
-                    <!-- Dynamic: Contact info -->
+        <!-- 6. CONTACT -->
+        <section id="contact" class="section-band section-alt">
+            <div class="section-shell">
+                <div id="contact-content" class="contact-box ink-card">
+                    <!-- Dynamic Contact -->
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- Link to Data -->
-    <script src="js/data.js?v=6"></script>
-    <!-- Link to the main script -->
-    <script src="js/script.js?v=9"></script>
-    <!-- Rain Effect -->
-    <script src="js/rain.js?v=7"></script>
-    <script src="js/effects.js?v=5"></script>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-copy">
+                <span class="font-bold">Yosedie</span>
+                <span class="footer-sep" aria-hidden="true">/</span>
+                <span>Built for curiosity and clarity</span>
+            </div>
+            <div id="footer-links" class="footer-links">
+                <!-- Dynamic Social Links + Copyable Email Feedback -->
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/data.js?v=7"></script>
+    <script src="js/script.js?v=10"></script>
+    <script src="js/rain.js?v=8"></script>
 </body>
 
 </html>

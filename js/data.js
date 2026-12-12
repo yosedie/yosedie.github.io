@@ -1,18 +1,18 @@
 var portfolioData = {
     "profile": {
         "name": "Yosedie",
-        "title": "AI Engineer",
+        "title": "AI & Security Systems Engineer",
         "avatar": "https://github.com/yosedie.png",
-        "heroHeading": "Hello, I'm <span class='bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-pink-600'>Yosedie</span>",
-        "heroDescription": "A passionate <span class='font-semibold text-indigo-600'>AI Engineer</span> building agentic AI systems — LLM applications, computer vision, and multi-agent applications — and securing them. I live at the intersection of AI and cybersecurity: making agents powerful, then making them hard to attack.",
-        "quote": "\"Leveraging the art of prompt engineering to secure AI models, ensuring safety through semantic precision rather than complex code\"",
+        "heroHeading": "I build AI systems, then try to break them.",
+        "heroDescription": "AI Engineer focused on agentic LLM workflows, computer vision pipelines, and security/GRC engineering — shipping fast local models and resilient production software.",
+        "quote": "\"Securing intelligent systems through deterministic guardrails, local-first tooling, and careful engineering.\"",
         "email": "ryosedie@gmail.com",
         "github": "https://github.com/yosedie",
         "githubUsername": "yosedie",
         "linkedin": "https://www.linkedin.com/in/yosedie/"
     },
     "about": {
-        "heading": "Driven by <span class='text-gradient'>Intelligence</span> & <br>Security",
+        "heading": "Intelligence meets security engineering.",
         "paragraphs": [
             "I am an AI Engineer focused on agentic AI systems — LLM applications, RAG pipelines, multi-agent orchestration, and computer vision. On the other side of the fence, I study how those same systems break: prompt injection, tool-use abuse, and insecure agent deployments. Cybersecurity is the lens I bring to everything I ship.",
             "My background combines machine learning engineering with hands-on security training — Cisco cybersecurity coursework, Google Cloud security paths, and secure AI research on semantic prompt defenses — plus a growing focus on GRC: translating frameworks like the EU AI Act and ISO/IEC 42001 into engineering practice. I believe the future of AI belongs to people who can build the models, defend them, and govern them. That intersection is where I work every day.",
@@ -550,88 +550,179 @@ var portfolioData = {
     ],
     "projects": [
         {
-            "title": "NewNational (Diamond Electronic) - Scalable Enterprise E-Commerce System",
-            "description": "Enterprise-grade home appliance e-commerce platform serving 10,000+ products and processing 500+ daily transactions. Implemented a modern microservices architecture using Fastify and TypeScript with 99.9% uptime. Features include real-time inventory sync, automated CI/CD pipelines, and enterprise-grade security with JWT authentication.",
-            "techStack": ["Fastify", "Node.js", "Mongoose", "TypeScript", "CI/CD"],
-            "repoLink": "https://github.com/yosedie/NewNational-DiamondElectronic.git",
-            "liveLink": "https://www.figma.com/design/Tr9OvzJgUc4NFhetwu2CPu/mock-up-Diamond-Electronic?node-id=0-1&p=f",
-            "liveLinkText": "View Figma",
-            "image": "",
-            "isNew": true,
-            "metrics": ["10,000+ products", "500+ daily orders", "99.9% uptime"]
-        },
-        {
-            "title": "Exam Inventory iSTTS",
-            "description": "Academic resource management platform serving 2,000+ students with centralized exam archive access. Reduced document retrieval time from 30 minutes to under 2 minutes through automated indexing. Features role-based access control, PDF report generation, and automated database backups.",
-            "techStack": ["React", "Tailwind CSS", "Node.js", "Express.js", "MySQL"],
-            "repoLink": "https://github.com/RickyPrakusaW/exam-inventory-iSTTS.git",
-            "liveLink": "#",
-            "liveLinkText": "Internal Tool",
-            "image": "",
-            "isNew": false,
-            "metrics": ["2,000+ users", "93% faster retrieval", "Role-based access"]
-        },
-        {
-            "title": "Integrated Inventory & Sales Management System",
-            "description": "Multi-warehouse ERP solution for wholesale bag distributor serving 3 locations with real-time stock synchronization. Processed 1,000+ monthly transactions with zero data discrepancies. Features role-based dashboard (Admin/Warehouse/Cashier), automated low-stock alerts, and comprehensive sales analytics with 15+ report types.",
-            "techStack": ["Inventory System", "POS Integration", "Data Visualization", "Role-Based Access"],
-            "repoLink": "#",
-            "liveLink": "#",
-            "liveLinkText": "Private Enterprise System",
-            "image": "",
-            "isNew": false,
-            "metrics": ["3 warehouses", "1,000+ monthly TX", "Zero data loss"]
-        },
-        {
-            "title": "GiziSehat - Smart Nutrition & Family Health Assistant",
-            "description": "AI-powered mobile health application with 85% accuracy in calorie estimation using Gemini AI. Features real-time nutrition analysis, interactive health chatbot with 90%+ user satisfaction, child growth tracking with WHO percentile charts, and integrated doctor appointment booking. Winner of Best Health App at campus innovation showcase.",
-            "techStack": ["Flutter", "Firebase", "Gemini AI", "Provider", "SQLite"],
-            "repoLink": "https://github.com/RickyPrakusaW/Flutter-Gizi-Sehat.git",
-            "liveLink": "https://www.figma.com/design/quKabbGH0lyKdVtnG72hOR/GiziSehat--Mobile-Health-App-for-Child-and-Pregnancy-Growth?node-id=0-1&t=tkOM6tcI3d7geSVF-1",
-            "liveLinkText": "View Figma",
-            "image": "",
-            "isNew": true,
-            "metrics": ["85% AI accuracy", "90%+ satisfaction", "Award winner"]
-        },
-        {
-            "title": "Arknights Review Network (SNA Project)",
-            "description": "Implements Social Network Analysis (SNA) concepts on Arknights game review data. Transforms reviews into graph structures to analyze centrality, detect communities (Louvain/Girvan-Newman), and visualize user clusters and information hotspots.",
-            "techStack": ["Social Network Analysis", "Python", "Graph Theory", "Data Visualization"],
-            "repoLink": "https://github.com/yosedie/sna-project.git",
-            "liveLink": "#",
-            "liveLinkText": "Data Analysis Project",
-            "image": "",
-            "isNew": false
-        },
-        {
-            "title": "Skyrim Smart Bandits: Tactical Utility AI Overhaul",
-            "description": "Revolutionizes enemy AI in Skyrim by replacing rigid FSMs with a Utility AI System. NPCs evaluate environmental variables every 0.5s to make tactical decisions. Features role-based tactics (Tank, Archer, Skirmisher) and emergent coordinated behaviors like protecting threatened allies.",
-            "techStack": ["Skyrim Creation Kit", "Papyrus Script", "Utility AI Logic", "Game AI"],
-            "repoLink": "https://github.com/yosedie/ai-in-games-project.git",
-            "liveLink": "#",
-            "liveLinkText": "Game Mod / AI Research",
-            "image": "",
-            "isNew": false
-        },
-        {
-            "title": "Intelligent Carpet Analysis System (Bachelor's Thesis)",
-            "description": "Computer Vision-powered quality control system achieving 94.5% defect detection accuracy on custom textile dataset. Reduced manual inspection time by 70% for carpet manufacturers. Deployed as Streamlit web app with real-time analysis API. End-to-end solution from dataset curation to production deployment.",
-            "techStack": ["Computer Vision", "Deep Learning", "Python API", "Custom Dataset"],
+            "id": "carpet-analysis",
+            "code": "QUEST-01",
+            "year": "2025",
+            "category": "ai-cv",
+            "categoryLabel": "AI & Computer Vision",
+            "title": "Intelligent Carpet Analysis System",
+            "tagline": "Thesis · Deep learning fiber verification, defect segmentation, and price estimation",
+            "problem": "Manual authenticity inspection of woven carpets relies on scarce specialist appraisers checking weave density and microscopic fibers by eye — slow, inconsistent, and vulnerable to mispriced synthetic lookalikes.",
+            "solution": "Built a dual-view (microscopic + macroscopic) computer vision pipeline served via FastAPI + ONNX Runtime behind a Streamlit interface. Decoupling fiber verification, defect isolation, and pattern classification into three specialized models prevents single-model fragility before computing valuations.",
+            "architecture": [
+                "CNN-B (EfficientNet) microservice classifying microscopic fiber material (Polypropylene, Nylon, Polyester)",
+                "U-Net (ResNet34 encoder) isolating carpet weave surface and defects before downstream checks",
+                "CNN-A (EfficientNet) classifying 6 regional carpet styles for rule-backed authenticity verification and valuation",
+                "PyTorch models exported to ONNX Runtime behind FastAPI endpoints with PostgreSQL inspection logs"
+            ],
+            "outcomes": ["94.5% accuracy", "70% faster inspection", "3-model FastAPI/ONNX pipeline"],
+            "techStack": ["PyTorch", "ONNX Runtime", "FastAPI", "EfficientNet", "ResNet34 U-Net", "Streamlit", "PostgreSQL"],
             "repoLink": "https://github.com/yosedie/carpet-analysis",
+            "secondaryLink": "https://github.com/yosedie/carpet-analysis-api",
+            "secondaryLinkText": "Backend API",
             "liveLink": "https://carpet-analyzer.streamlit.app/",
-            "liveLinkText": "Live Demo",
-            "image": "",
-            "isNew": false,
-            "metrics": ["94.5% accuracy", "70% time saved", "Real-time API"]
+            "liveLinkText": "Live App"
         },
         {
-            "title": "Web Framework E-commerce",
-            "description": "A comprehensive e-commerce solution built for 'new nasional'. Features user authentication, product catalog management, shopping cart functionality, and secure checkout processes.",
-            "techStack": ["React", "Node.js", "MongoDB"],
-            "repoLink": "https://github.com/yosedie/framework-project",
-            "liveLink": "#",
-            "liveLinkText": "Live demo unavailable",
-            "isNew": false
+            "id": "local-ai-tools",
+            "code": "QUEST-02",
+            "year": "2026",
+            "category": "ai-cv",
+            "categoryLabel": "Agentic AI & Security",
+            "title": "Local AI Tools — Agentic Runtime & Voice Loop",
+            "tagline": "Model-agnostic ReAct agents, local RAG, Whisper STT, and offline speech",
+            "problem": "Cloud AI wrappers send private code and documents off-machine, break offline, and burn per-token costs whenever running iterative ReAct tool loops, OCR, or voice workflows.",
+            "solution": "Engineered a unified Python runtime connecting local OpenAI-compatible servers (LM Studio, Ollama, vLLM, llama.cpp) to tool calling, streaming reasoning tags, GPU Whisper GGUF speech-to-text, Kokoro ONNX offline TTS, and hybrid BGE-M3 + BGE-Reranker local document search.",
+            "architecture": [
+                "Smart LLM auto-discovery filtering out audio/embedding models on shared local inference ports",
+                "Voice loop combining GPU-accelerated Whisper transcription (<0.5s) with local LLM streaming and Kokoro ONNX synthesis",
+                "Semantic document RAG indexed via BGE-M3 embeddings and two-stage BGE-Reranker scoring",
+                "Screen OCR reader, sandboxed subprocess execution, and unified local model checkpoint discovery"
+            ],
+            "outcomes": ["Zero cloud API cost", "<0.5s Whisper STT", "Offline voice + RAG"],
+            "techStack": ["Python", "LM Studio / vLLM", "Whisper GGUF", "Kokoro ONNX", "BGE-M3", "RAG", "OCR"],
+            "repoLink": "https://github.com/yosedie/local-ai-tools",
+            "liveLink": "",
+            "liveLinkText": ""
+        },
+        {
+            "id": "cv-dropboks",
+            "code": "QUEST-03",
+            "year": "2025",
+            "category": "systems",
+            "categoryLabel": "Operations PWA & Anti-Fraud",
+            "title": "CV Dropboks — Operations PWA & Anti-Fraud Radar",
+            "tagline": "4-warehouse inventory sync, WhatsApp verification, and dot-matrix print queue",
+            "problem": "A wholesale electrical distributor in Solo hit three blockers: a 15-seat licensed tool capping 25 field sales reps, double-entry causing post-print stockouts, and unverified field receivable collection creating fraud exposure.",
+            "solution": "Designed a mobile-first TypeScript PWA backed by PostgreSQL 14+ (13 tables with strict ENUM state transitions) featuring instant small-warehouse stock reservation before invoice printing, physical checker confirmation, and two-way WhatsApp invoice verification with GPS audits.",
+            "architecture": [
+                "PostgreSQL 14+ schema enforcing order lifecycle states across 4 separate warehouse zones",
+                "Two-way Meta WhatsApp Cloud API webhook confirming invoices directly with store owners",
+                "Direct hardware print queue formatting dot-matrix invoices for Epson LX-310 printers",
+                "Separate role-focused workspaces for sales reps, warehouse pickers, checkers, and admins"
+            ],
+            "outcomes": ["25+ field reps unblocked", "4 warehouses synced", "WhatsApp + GPS audit trail"],
+            "techStack": ["TypeScript", "PWA", "PostgreSQL 14+", "WhatsApp Cloud API", "RBAC", "Epson ESC/P"],
+            "repoLink": "https://github.com/yosedie/cv-dropboks",
+            "liveLink": "",
+            "liveLinkText": ""
+        },
+        {
+            "id": "new-national",
+            "code": "QUEST-04",
+            "year": "2025",
+            "category": "systems",
+            "categoryLabel": "E-Commerce & Backend",
+            "title": "NewNational (Diamond Electronic) Commerce Platform",
+            "tagline": "Next.js App Router storefront and Fastify microservice backend",
+            "problem": "Managing a 10,000+ home appliance catalog and 500+ daily orders led to inventory drift between admin updates, wishlists, checkout payments, and order fulfillment.",
+            "solution": "Separated storefront and back-office operations into a Next.js TypeScript App Router interface backed by modular Fastify 4 REST services, Mongoose schemas, JWT role protection, and CI/CD pipelines.",
+            "architecture": [
+                "Fastify 4 REST APIs with Mongoose schemas handling high-throughput order and payment flows",
+                "Next.js App Router admin views managing categories, inventory synchronization, and fulfillment",
+                "JWT session authentication, dedicated API verification docs, and automated CI/CD deployment"
+            ],
+            "outcomes": ["10,000+ SKUs managed", "500+ daily orders", "99.9% uptime"],
+            "techStack": ["Next.js", "TypeScript", "Fastify 4", "Mongoose", "JWT", "CI/CD"],
+            "repoLink": "https://github.com/yosedie/NewNational-DiamondElectronic",
+            "liveLink": "https://www.figma.com/design/Tr9OvzJgUc4NFhetwu2CPu/mock-up-Diamond-Electronic?node-id=0-1&p=f",
+            "liveLinkText": "UI Prototype"
+        },
+        {
+            "id": "exam-inventory",
+            "code": "QUEST-05",
+            "year": "2024",
+            "category": "systems",
+            "categoryLabel": "Campus Platform",
+            "title": "Exam Inventory iSTTS",
+            "tagline": "Centralized exam archive with fast course indexing, RBAC, and PDF reporting",
+            "problem": "More than 2,000 students spent up to 30 minutes hunting past exam archives across scattered folders, with no role-based permission controls or standardized reporting for academic staff.",
+            "solution": "Co-built a React + Express + MySQL portal indexing papers by course, semester, and department, cutting average retrieval time below 2 minutes while adding role-based admin controls and PDF report exports.",
+            "architecture": [
+                "React + Tailwind frontend separated cleanly into student lookup and role-protected admin layout routes",
+                "Express + MySQL REST backend with indexed course search and scheduled database backup jobs",
+                "Built-in PDF report generator replacing manual archive spreadsheets"
+            ],
+            "outcomes": ["2,000+ students served", "30m -> <2m lookup", "93% faster retrieval"],
+            "techStack": ["React", "Tailwind CSS", "Node.js", "Express", "MySQL"],
+            "repoLink": "https://github.com/RickyPrakusaW/exam-inventory-iSTTS",
+            "liveLink": "",
+            "liveLinkText": ""
+        },
+        {
+            "id": "gizisehat",
+            "code": "QUEST-06",
+            "year": "2025",
+            "category": "ai-cv",
+            "categoryLabel": "Mobile AI Health",
+            "title": "GiziSehat — AI Family Nutrition & Growth Assistant",
+            "tagline": "Multimodal food calorie estimator, WHO child growth charts, and health chat",
+            "problem": "Parents tracking pregnancy and child nutrition had to manually guess calories for local Indonesian meals while cross-referencing paper WHO growth percentiles across disconnected tools.",
+            "solution": "Co-built a Flutter mobile app pairing local SQLite + Firebase state sync with Gemini multimodal meal photo estimation (~85% accuracy), interactive WHO growth curves, and a guided health Q&A chat.",
+            "architecture": [
+                "Gemini multimodal inference estimating portions and macro nutrition directly from food photos",
+                "Local SQLite offline storage synchronized with Firebase for reliable mobile usage",
+                "Interactive child weight/height percentile charts plotted against WHO clinical standards"
+            ],
+            "outcomes": ["85% calorie accuracy", "90%+ pilot satisfaction", "Best Health App winner"],
+            "techStack": ["Flutter", "Dart", "Gemini AI", "Firebase", "SQLite"],
+            "repoLink": "https://github.com/RickyPrakusaW/Flutter-Gizi-Sehat",
+            "liveLink": "https://www.figma.com/design/quKabbGH0lyKdVtnG72hOR/GiziSehat--Mobile-Health-App-for-Child-and-Pregnancy-Growth?node-id=0-1&t=tkOM6tcI3d7geSVF-1",
+            "liveLinkText": "UI Design"
+        },
+        {
+            "id": "quantum-visualizer",
+            "code": "QUEST-07",
+            "year": "2025",
+            "category": "research-games",
+            "categoryLabel": "Algorithms & Simulation",
+            "title": "Quantum Algorithm Visualizer",
+            "tagline": "Flask + React interactive sandbox benchmarking quantum circuits vs. classical solvers",
+            "problem": "Quantum algorithms (Deutsch-Jozsa, QFT, VQE, QAOA) feel opaque when studied strictly as static equations, making runtime behavior and scaling hard to contrast with classical baselines.",
+            "solution": "Built a Python Flask simulation API and React visualizer providing interactive circuit sandboxes, dataset views (/dj/dataset, /qft/dataset, /vqe/dataset, /qaoa/dataset), and head-to-head classical benchmarks.",
+            "architecture": [
+                "Dedicated benchmark routes comparing DJ vs. Brute Force, QFT vs. FFT, VQE vs. FCI, and QAOA vs. Simulated Annealing",
+                "Flask Python simulation server generating reproducible circuit state & benchmark series",
+                "React interactive chart workspace letting learners inspect dataset distributions step-by-step"
+            ],
+            "outcomes": ["4 quantum algorithms", "Classical vs. quantum plots", "Interactive sandbox"],
+            "techStack": ["TypeScript", "React", "Python", "Flask", "Quantum Circuits"],
+            "repoLink": "https://github.com/yosedie/quantum-algo-visualizer",
+            "liveLink": "",
+            "liveLinkText": ""
+        },
+        {
+            "id": "ai-games-and-sna",
+            "code": "QUEST-08",
+            "year": "2025",
+            "category": "research-games",
+            "categoryLabel": "Game AI & Graph Science",
+            "title": "Game AI Testbeds & Arknights Social Graph",
+            "tagline": "Rust/Bevy steering + Q-learning + Skyrim Utility AI + community cluster detection",
+            "problem": "Rigid finite-state machines make game NPCs predictable in squad combat, while linear review feeds hide community polarization and coordinated reviewer clusters.",
+            "solution": "Built a Rust/Bevy playground covering steering forces, Q-learning RL, and Particle Swarm Optimization alongside a Skyrim Utility AI overhaul scoring tactical behaviors every 0.5s—plus a Python NetworkX study clustering Arknights player reviews via Louvain and Girvan-Newman algorithms.",
+            "architecture": [
+                "Rust & Bevy game AI modules visualizing steering behavior, Q-learning rewards, and PSO convergence",
+                "Papyrus Utility AI loop polling environmental conditions every 0.5s for role coordination (Tank, Archer, Skirmisher)",
+                "Python Social Network Analysis notebook uncovering reviewer communities and high-betweenness nodes"
+            ],
+            "outcomes": ["Rust + Bevy simulations", "0.5s Utility AI ticks", "Louvain graph communities"],
+            "techStack": ["Rust", "Bevy", "Python", "Papyrus", "Q-Learning", "NetworkX"],
+            "repoLink": "https://github.com/yosedie/ai-in-games-project",
+            "secondaryLink": "https://github.com/yosedie/sna-project",
+            "secondaryLinkText": "SNA Notebook",
+            "liveLink": "",
+            "liveLinkText": ""
         }
     ]
 };
