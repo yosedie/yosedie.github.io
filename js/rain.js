@@ -57,12 +57,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // Water State
     let absoluteWaterLevel = 0; // Water height in absolute document pixels
     let waveOffset = 0; // For animating waves
+    let cachedDocHeight = window.innerHeight;
+
+    function refreshDocHeight() {
+        cachedDocHeight = Math.max(
+            document.body.scrollHeight,
+            document.documentElement.scrollHeight,
+            height || window.innerHeight
+        );
+    }
 
     // Resize Handler
     function resize() {
         width = canvas.width = window.innerWidth;
         height = canvas.height = window.innerHeight;
         updateObstacles();
+        refreshDocHeight();
         if (config.matrix) initMatrixColumns();
     }
 
@@ -88,25 +98,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 100);
     });
 
-    // Obstacle Detection (Elements that rain hits) - Enhanced with more elements
+    // Obstacle Detection (Elements that rain hits)
     function updateObstacles() {
         obstacles = [];
-        // Select more elements to interact with - expanded selector
-        const elements = document.querySelectorAll(
-            '.project-card, .certification-card, .btn, nav, .sidebar, h1, h2, h3, img, ' +
-            '.feature-card, .learning-card, .skill-item, .tech-tag, .skill-tag, ' +
-            '.linkedin-cta-card, .mock-browser, .glass-effect, ' +
-            'a[href], button, .floating-tag, .avatar, section > div'
-        );
-        
+        const activeSection = document.querySelector('main > section.active-section');
+        const elements = [
+            ...document.querySelectorAll('.sidebar'),
+            ...(activeSection ? activeSection.querySelectorAll(
+                '.project-card, .certification-card, .btn, h1, h2, h3, img, ' +
+                '.feature-card, .learning-card, .linkedin-cta-card, .mock-browser, a[href], button'
+            ) : [])
+        ];
+
         elements.forEach(el => {
             const rect = el.getBoundingClientRect();
-            // Only add if element is visible and in viewport
-            if (rect.width > 0 && rect.height > 0 && 
+            if (rect.width > 0 && rect.height > 0 &&
                 rect.bottom > 0 && rect.top < height &&
                 rect.right > 0 && rect.left < width) {
-                
-                // Add the element with its bounds
                 obstacles.push({
                     x: rect.left,
                     y: rect.top,
@@ -117,9 +125,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         });
+        refreshDocHeight();
     }
 
-    // Debounced resize and scroll
+    // Debounced resize and scroll (capture phase catches section inner scrolling too)
     let resizeTimeout;
     window.addEventListener('resize', () => {
         clearTimeout(resizeTimeout);
@@ -127,14 +136,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     let scrollTimeout;
-    window.addEventListener('scroll', () => {
+    document.addEventListener('scroll', () => {
         if (!scrollTimeout) {
             scrollTimeout = setTimeout(() => {
                 updateObstacles();
                 scrollTimeout = null;
             }, 100);
         }
-    });
+    }, { capture: true, passive: true });
 
     // Splash Particle Class - Enhanced with colors and trails
     class Splash {
@@ -358,29 +367,19 @@ document.addEventListener('DOMContentLoaded', () => {
             if (this.y > waterSurfaceY) return;
 
             ctx.beginPath();
-            
-            // Apply glow effect when deflected/interacting
-            if (this.glowIntensity > 0.1) {
-                ctx.shadowColor = 'rgba(79, 70, 229, 0.8)';
-                ctx.shadowBlur = this.glowIntensity * 15;
-            } else {
-                ctx.shadowBlur = 0;
-            }
-            
+
             // Color shift when deflected
-            if (this.deflected && Math.abs(this.deflectAmount.x) > 0.5) {
-                const intensity = Math.min(1, Math.abs(this.deflectAmount.x) / 5);
-                ctx.strokeStyle = `rgba(${174 - intensity * 95}, ${194 - intensity * 124}, ${224 + intensity * 5}, ${0.6 + intensity * 0.2})`;
+            if (this.deflected && (Math.abs(this.deflectAmount.x) > 0.5 || this.glowIntensity > 0.1)) {
+                const intensity = Math.min(1, Math.max(Math.abs(this.deflectAmount.x) / 5, this.glowIntensity));
+                ctx.strokeStyle = `rgba(${Math.round(174 - intensity * 95)}, ${Math.round(194 - intensity * 124)}, ${Math.round(224 + intensity * 5)}, ${(0.6 + intensity * 0.25).toFixed(2)})`;
             } else {
                 ctx.strokeStyle = config.color;
             }
-            
+
             ctx.lineWidth = 1.5 * this.z;
             ctx.moveTo(this.x, this.y);
             ctx.lineTo(this.x + this.vx + this.deflectAmount.x, this.y + this.len);
             ctx.stroke();
-            
-            ctx.shadowBlur = 0;
         }
 
         splash(y, isCursorSplash = false) {
@@ -505,6 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
         adjustDropCount,
         toggleRain,
         resetWater,
+        updateObstacles,
         getConfig: () => config,
         setMatrix: (on) => {
             config.matrix = !!on;
@@ -562,12 +562,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         ctx.clearRect(0, 0, width, height);
 
-        // Calculate Document Height
-        const docHeight = Math.max(
-            document.body.scrollHeight, document.documentElement.scrollHeight,
-            document.body.offsetHeight, document.documentElement.offsetHeight,
-            document.body.clientHeight, document.documentElement.clientHeight
-        );
+        const docHeight = cachedDocHeight || height;
 
         // Update Absolute Water Level — capped so it never floods the page
         const maxWater = height * 0.28; // never higher than 28% of the viewport

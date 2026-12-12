@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
        Scrambles per TEXT NODE only: element structure (gradient spans, <br>)
        is never destroyed, so it can never leave a heading half-empty. */
     const CHARS = '!<>-_\\/[]{}=+*^?#01ABCDEF';
-    const rndChar = () => CHARS[(Math.random() * CHARS.length) | 0];
+    const rndChar = (ch) => (/\s/.test(ch) ? ch : CHARS[(Math.random() * CHARS.length) | 0]);
     function scrambleText(el, duration) {
         if (el.dataset.fxDecoded) return;
         el.dataset.fxDecoded = '1';
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sec.id === 'hero') return; // hero has its own typing animation
         new MutationObserver(() => {
             if (sec.classList.contains('active-section') && !reduceMotion) {
-                sec.querySelectorAll('h2').forEach(h => scrambleText(h, 850));
+                sec.querySelectorAll('h2').forEach(h => scrambleText(h, 360));
             }
         }).observe(sec, { attributes: true, attributeFilter: ['class'] });
     });
@@ -55,7 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ---------- 2. GLITCH — logo & headings jitter on hover ---------- */
     function initGlitch() {
         const targets = [
-            document.querySelector('#sidebar-header h1'),
+            document.querySelector('#sidebar-header .brand-title, #sidebar-header h1'),
+            document.querySelector('#hero-content h1'),
             ...document.querySelectorAll('main > section h2')
         ];
         targets.forEach(el => {
@@ -159,15 +160,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const mouse = { x: -9999, y: -9999 };
 
         function resize() {
+            const prevW = w;
             w = window.innerWidth; h = window.innerHeight;
             canvas.width = w * dpr; canvas.height = h * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const count = Math.max(30, Math.min(70, Math.floor(w / 18)));
-            nodes = Array.from({ length: count }, () => ({
-                x: Math.random() * w, y: Math.random() * h,
-                vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
-                r: 1.4 + Math.random() * 1.6
-            }));
+            if (!nodes.length || Math.abs(w - prevW) > 24) {
+                const count = Math.max(30, Math.min(70, Math.floor(w / 18)));
+                nodes = Array.from({ length: count }, () => ({
+                    x: Math.random() * w, y: Math.random() * h,
+                    vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
+                    r: 1.4 + Math.random() * 1.6
+                }));
+            } else {
+                nodes.forEach(n => {
+                    n.x = Math.min(w, Math.max(0, n.x));
+                    n.y = Math.min(h, Math.max(0, n.y));
+                });
+            }
         }
         resize();
         window.addEventListener('resize', resize);
@@ -221,22 +230,34 @@ document.addEventListener('DOMContentLoaded', () => {
         if (reduceMotion) return;
         const hero = document.getElementById('hero');
         const avatar = hero?.querySelector('#hero-content img')?.parentElement;
-        const heading = hero?.querySelector('#hero-content h2');
+        const heading = hero?.querySelector('#hero-content h1, #hero-content h2');
         if (!hero || !avatar || !heading) return;
-        let tx = 0, ty = 0, cx = 0, cy = 0;
+        let tx = 0, ty = 0, cx = 0, cy = 0, rafId = 0;
+        function kick() {
+            if (!rafId) rafId = requestAnimationFrame(loop);
+        }
         hero.addEventListener('mousemove', (e) => {
             const r = hero.getBoundingClientRect();
             tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
             ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+            kick();
         });
-        hero.addEventListener('mouseleave', () => { tx = 0; ty = 0; });
-        (function loop() {
-            requestAnimationFrame(loop);
+        hero.addEventListener('mouseleave', () => { tx = 0; ty = 0; kick(); });
+        function loop() {
+            rafId = 0;
             if (!hero.classList.contains('active-section')) return;
             cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+            const settled = tx === 0 && ty === 0 && Math.abs(cx) < 0.005 && Math.abs(cy) < 0.005;
+            if (settled) {
+                cx = 0; cy = 0;
+                avatar.style.transform = '';
+                heading.style.transform = '';
+                return;
+            }
             avatar.style.transform = 'translate3d(' + (cx * 14).toFixed(2) + 'px,' + (cy * 10).toFixed(2) + 'px,0)';
             heading.style.transform = 'translate3d(' + (cx * -6).toFixed(2) + 'px,' + (cy * -4).toFixed(2) + 'px,0)';
-        })();
+            rafId = requestAnimationFrame(loop);
+        }
     }
 
     /* ---------- 7. SYSTEM HUD — UTC clock · FPS · uptime ---------- */
@@ -245,7 +266,13 @@ document.addEventListener('DOMContentLoaded', () => {
         hud.id = 'fx-hud';
         hud.className = 'hidden md:flex';
         hud.textContent = 'SYS --:--:-- UTC';
-        document.body.appendChild(hud);
+        const sidebar = document.getElementById('sidebar') || document.querySelector('.sidebar');
+        const sidebarFooter = document.getElementById('sidebar-footer');
+        if (sidebar && sidebarFooter) {
+            sidebar.insertBefore(hud, sidebarFooter);
+        } else {
+            document.body.appendChild(hud);
+        }
         const START = Date.now();
         let frames = 0, last = performance.now(), fps = 60;
         (function fpsLoop(now) {
@@ -330,6 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startBgm() {
+        if (bgmVol === 0) return;
         if (!ensureAudio()) return;
         const style = BGM_STYLES[bgmStyle] || BGM_STYLES.ambient;
         if (audio.bgmTimer) clearInterval(audio.bgmTimer);
@@ -453,7 +481,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 localStorage.setItem('yosedie-bgm-vol', String(bgmVol));
                 if (bgmValue) bgmValue.textContent = bgmVol + '%';
                 if (audio.bgm) audio.bgm.gain.value = (bgmVol / 100) * 0.5;
-                if (bgmVol > 0) startBgm();
+                if (bgmVol === 0 && audio.bgmTimer) {
+                    clearInterval(audio.bgmTimer);
+                    audio.bgmTimer = null;
+                } else if (bgmVol > 0 && !audio.bgmTimer) {
+                    startBgm();
+                }
             });
         }
         const sfxSlider = document.getElementById('sfx-vol');
@@ -494,4 +527,4 @@ document.addEventListener('DOMContentLoaded', () => {
     initConstellation();
     initParallax();
     initHUD();
-})();
+});
