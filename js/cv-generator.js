@@ -1247,14 +1247,14 @@
         let activeToolId = 'media-toolkit';
 
         root.innerHTML = `
-            <div id="tools-hub-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8" role="tablist" aria-label="Available tools">
+            <div id="tools-hub-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8" role="tablist" aria-label="Available tools">
                 ${TOOLS_REGISTRY.map(tool => {
                     const isActive = tool.id === activeToolId;
                     return `
                         <button type="button" role="tab"
                             aria-selected="${isActive ? 'true' : 'false'}"
                             data-tool-id="${tool.id}"
-                            class="tool-hub-card text-left p-5 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer ${
+                            class="tool-hub-card text-left p-5 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer min-w-0 ${
                                 isActive
                                     ? 'bg-white border-indigo-200 shadow-md ring-2 ring-indigo-500/15 hover:shadow-lg'
                                     : 'bg-white border-gray-200 hover:border-indigo-200 hover:shadow-md'
@@ -1263,9 +1263,9 @@
                                 <i class="ph-bold ${tool.icon} text-xl" aria-hidden="true"></i>
                             </div>
                             <div class="min-w-0 flex-1">
-                                <div class="flex items-center justify-between gap-2 mb-1">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                                     <h3 class="font-bold text-gray-900 text-base">${escapeHtml(tool.title)}</h3>
-                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                                    <span class="shrink-0 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                                         isActive
                                             ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                                             : 'bg-emerald-50 text-emerald-700 border border-emerald-200'

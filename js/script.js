@@ -240,7 +240,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (toolsLoadPromise) return toolsLoadPromise;
         toolsLoadPromise = new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = 'js/cv-generator.min.js?v=4';
+            s.src = 'js/cv-generator.min.js?v=5';
             s.async = true;
             s.addEventListener('load', () => resolve(), { once: true });
             s.addEventListener('error', (err) => {
