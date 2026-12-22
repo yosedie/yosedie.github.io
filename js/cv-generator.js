@@ -1,8 +1,10 @@
-/* Client-side Tools Hub & ATS CV Generator (lazy-loaded on #tools) */
+/* Client-side Creator Tools Hub: Media Downloader (default) & ATS CV Generator */
 (function () {
     'use strict';
 
     const STORAGE_KEY = 'yosedie_tools_cv_draft_v1';
+    const LOCAL_DL_BASE = 'http://127.0.0.1:8765/';
+
     const ACCENT_PRESETS = [
         { id: 'indigo', label: 'Indigo', hex: '#4f46e5' },
         { id: 'slate', label: 'Slate', hex: '#0f172a' },
@@ -12,22 +14,31 @@
 
     const TOOLS_REGISTRY = [
         {
+            id: 'media-toolkit',
+            title: 'YouTube & Media Downloader',
+            badge: 'Default',
+            icon: 'ph-television',
+            description: 'One-click MP4/MP3/M4A download via local media-dl engine (127.0.0.1:8765) plus high-res thumbnail extraction.',
+            active: true
+        },
+        {
             id: 'cv-generator',
             title: 'ATS CV Generator',
             badge: 'Live',
             icon: 'ph-file-text',
-            description: 'Build a clean, ATS-friendly resume with live A4 preview, JSON save/load, and instant PDF print — 100% browser-side.',
-            active: true
-        },
-        {
-            id: 'media-toolkit',
-            title: 'YouTube & Media Toolkit',
-            badge: 'Live',
-            icon: 'ph-television',
-            description: 'Parse YouTube & Shorts URLs, grab official high-res thumbnails, and build ready-to-run local yt-dlp MP4/MP3 commands.',
+            description: 'Build an ATS-friendly resume with live A4 preview, JSON save/load, and PDF print — 100% browser-side.',
             active: true
         }
     ];
+
+    function escapeHtml(val) {
+        return String(val == null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     function createEmptyDraft() {
         return {
@@ -116,15 +127,6 @@
         };
     }
 
-    function escapeHtml(val) {
-        return String(val == null ? '' : val)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    }
-
     function normalizeDraft(raw) {
         const base = createEmptyDraft();
         if (!raw || typeof raw !== 'object') return base;
@@ -211,36 +213,7 @@
                         <strong>Load Sample (Dummy)</strong> to test the A4 layout.
                     </p>
                 </div>
-                <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
-            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
-        `;
-
-        const cvWorkspace = document.getElementById('cv-generator-workspace');
-        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
-
-        function setActiveTool(toolId) {
-            activeToolId = toolId;
-            root.querySelectorAll('.tool-hub-card').forEach(card => {
-                const isActive = card.dataset.toolId === toolId;
-                card.setAttribute('aria-selected', String(isActive));
-                card.classList.toggle('border-indigo-200', isActive);
-                card.classList.toggle('shadow-md', isActive);
-                card.classList.toggle('ring-2', isActive);
-                card.classList.toggle('ring-indigo-500/15', isActive);
-                card.classList.toggle('border-gray-200', !isActive);
-            });
-            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
-            if (mediaWorkspace) {
-                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
-                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
-            }
-        }
-
-        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
-            card.addEventListener('click', () => {
-                if (!card.disabled) setActiveTool(card.dataset.toolId);
-            });
-        });
+            `;
         }
 
         const b = d.basics;
@@ -276,36 +249,7 @@
                     </div>
                     ${bullets.length ? `<ul class="cv-bullets">${bullets.map(line => `<li>${escapeHtml(line.replace(/^[•\-*]\s*/, ''))}</li>`).join('')}</ul>` : ''}
                 </article>
-                <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
-            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
-        `;
-
-        const cvWorkspace = document.getElementById('cv-generator-workspace');
-        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
-
-        function setActiveTool(toolId) {
-            activeToolId = toolId;
-            root.querySelectorAll('.tool-hub-card').forEach(card => {
-                const isActive = card.dataset.toolId === toolId;
-                card.setAttribute('aria-selected', String(isActive));
-                card.classList.toggle('border-indigo-200', isActive);
-                card.classList.toggle('shadow-md', isActive);
-                card.classList.toggle('ring-2', isActive);
-                card.classList.toggle('ring-indigo-500/15', isActive);
-                card.classList.toggle('border-gray-200', !isActive);
-            });
-            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
-            if (mediaWorkspace) {
-                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
-                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
-            }
-        }
-
-        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
-            card.addEventListener('click', () => {
-                if (!card.disabled) setActiveTool(card.dataset.toolId);
-            });
-        });
+            `;
         }).join('');
 
         const projHtml = d.projects.filter(p => p.name || p.impact || p.stack).map(item => `
@@ -389,36 +333,7 @@
                     <ul class="cv-bullets">${certLines.map(c => `<li>${escapeHtml(c.replace(/^[•\-*]\s*/, ''))}</li>`).join('')}</ul>
                 </section>
             ` : ''}
-            <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
-            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
         `;
-
-        const cvWorkspace = document.getElementById('cv-generator-workspace');
-        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
-
-        function setActiveTool(toolId) {
-            activeToolId = toolId;
-            root.querySelectorAll('.tool-hub-card').forEach(card => {
-                const isActive = card.dataset.toolId === toolId;
-                card.setAttribute('aria-selected', String(isActive));
-                card.classList.toggle('border-indigo-200', isActive);
-                card.classList.toggle('shadow-md', isActive);
-                card.classList.toggle('ring-2', isActive);
-                card.classList.toggle('ring-indigo-500/15', isActive);
-                card.classList.toggle('border-gray-200', !isActive);
-            });
-            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
-            if (mediaWorkspace) {
-                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
-                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
-            }
-        }
-
-        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
-            card.addEventListener('click', () => {
-                if (!card.disabled) setActiveTool(card.dataset.toolId);
-            });
-        });
     }
 
     function buildInputField(id, label, value, placeholder, attrs = '') {
@@ -428,36 +343,7 @@
                 <input id="${id}" type="text" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${attrs}
                     class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 text-gray-800">
             </div>
-            <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
-            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
         `;
-
-        const cvWorkspace = document.getElementById('cv-generator-workspace');
-        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
-
-        function setActiveTool(toolId) {
-            activeToolId = toolId;
-            root.querySelectorAll('.tool-hub-card').forEach(card => {
-                const isActive = card.dataset.toolId === toolId;
-                card.setAttribute('aria-selected', String(isActive));
-                card.classList.toggle('border-indigo-200', isActive);
-                card.classList.toggle('shadow-md', isActive);
-                card.classList.toggle('ring-2', isActive);
-                card.classList.toggle('ring-indigo-500/15', isActive);
-                card.classList.toggle('border-gray-200', !isActive);
-            });
-            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
-            if (mediaWorkspace) {
-                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
-                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
-            }
-        }
-
-        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
-            card.addEventListener('click', () => {
-                if (!card.disabled) setActiveTool(card.dataset.toolId);
-            });
-        });
     }
 
     function parseYouTubeId(input) {
@@ -481,6 +367,16 @@
             }
         } catch (e) { /* invalid URL */ }
         return '';
+    }
+
+    function buildLocalDownloadUrl(targetUrl, fmt, quality) {
+        const q = new URLSearchParams({
+            url: targetUrl,
+            format: fmt,
+            quality: fmt === 'mp4' ? (quality || 'best') : 'best',
+            autostart: '1'
+        });
+        return `${LOCAL_DL_BASE}?${q.toString()}`;
     }
 
     function buildMediaCommands(videoId, mode, quality, opts) {
@@ -508,7 +404,7 @@
         const localFmt = (mode === 'mp3' || mode === 'm4a') ? mode : 'mp4';
         const localQ = localFmt === 'mp4' && quality && quality !== 'best' ? ` -q ${quality}` : '';
         const localCmd = `uv run python media_dl.py "${targetUrl}" -f ${localFmt}${localQ}`;
-        return { ytDlpCmd: parts.join(' '), localCmd, watchUrl: targetUrl, shortUrl: videoId ? `https://youtu.be/${videoId}` : '' };
+        return { ytDlpCmd: parts.join(' '), localCmd, watchUrl: targetUrl };
     }
 
     function initMediaToolkit(workspaceEl) {
@@ -528,7 +424,7 @@
             <div class="px-4 sm:px-6 py-4 border-b border-gray-200 bg-gray-50/80 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2 text-xs text-gray-600 font-medium">
                     <i class="ph-bold ph-shield-check text-emerald-600 text-base" aria-hidden="true"></i>
-                    <span>100% browser-side parser · Official thumbnails &amp; local yt-dlp/ffmpeg command builder</span>
+                    <span>Safe local bridge (127.0.0.1:8765 via dl-web.bat) · Zero third-party ads or proxies</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="mt-sample-btn"
@@ -543,101 +439,72 @@
             </div>
 
             <div class="p-4 sm:p-6 space-y-6 bg-white">
-                <!-- URL Input & Parsed Links -->
+                <!-- URL Input & Parsed Status -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-                    <div class="lg:col-span-7">
+                    <div class="lg:col-span-6">
                         <label for="mt-url-input" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                            YouTube / Shorts URL or 11-char Video ID
+                            Paste YouTube, Shorts, or Share URL
                         </label>
                         <input id="mt-url-input" type="text"
                             placeholder="https://www.youtube.com/shorts/U8WgJmJc0ZA or https://youtu.be/..."
                             class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800">
                     </div>
-                    <div class="lg:col-span-5">
-                        <div class="p-3 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-between gap-2 min-h-[44px]">
+                    <div class="lg:col-span-3">
+                        <label for="mt-quality-select" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                            MP4 Max Quality
+                        </label>
+                        <select id="mt-quality-select"
+                            class="w-full px-3 py-2.5 text-sm font-medium bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800">
+                            <option value="best">Best Available</option>
+                            <option value="2160">2160p (4K)</option>
+                            <option value="1440">1440p (2K)</option>
+                            <option value="1080">1080p (Full HD)</option>
+                            <option value="720">720p (HD)</option>
+                            <option value="480">480p (SD)</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-between gap-2 min-h-[44px]">
                             <div class="min-w-0">
-                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">Parsed Video ID</span>
-                                <code id="mt-parsed-id" class="font-mono text-sm font-bold text-indigo-600">—</code>
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">Video ID</span>
+                                <code id="mt-parsed-id" class="font-mono text-xs sm:text-sm font-bold text-gray-500">—</code>
                             </div>
                             <button type="button" id="mt-copy-watch" disabled
-                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 transition-colors inline-flex items-center gap-1.5 shrink-0">
-                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy Clean URL
+                                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 transition-colors inline-flex items-center gap-1 shrink-0">
+                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy URL
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Command Builder Options -->
-                <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-slate-100 space-y-4 shadow-inner">
+                <!-- Primary One-Click Download Buttons -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="text-sm font-bold flex items-center gap-2 text-white">
-                            <i class="ph-bold ph-terminal-window text-indigo-400" aria-hidden="true"></i>
-                            Local Download Command Builder (MP4 / MP3 / M4A)
+                        <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <i class="ph-bold ph-download text-indigo-600" aria-hidden="true"></i>
+                            Download Media (via Local Engine)
                         </h3>
-                        <span class="text-[11px] font-mono text-slate-400">Requires local yt-dlp + ffmpeg</span>
+                        <span class="text-xs text-gray-600">Run <code>dl-web.bat</code> on your PC first</span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div>
-                            <label for="mt-mode-select" class="block text-[11px] font-semibold text-slate-300 mb-1">Format / Codec</label>
-                            <select id="mt-mode-select" class="w-full px-3 py-2 text-xs font-medium bg-slate-800 text-white border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
-                                <option value="mp4-best">MP4 Best Quality (Video + Audio)</option>
-                                <option value="mp4-h264">MP4 H.264 + AAC (Universal)</option>
-                                <option value="mp3">Audio Only (MP3 320k)</option>
-                                <option value="m4a">Audio Only (M4A)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="mt-quality-select" class="block text-[11px] font-semibold text-slate-300 mb-1">Max Resolution</label>
-                            <select id="mt-quality-select" class="w-full px-3 py-2 text-xs font-medium bg-slate-800 text-white border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
-                                <option value="best">Best Available</option>
-                                <option value="2160">2160p (4K)</option>
-                                <option value="1440">1440p (2K)</option>
-                                <option value="1080">1080p (Full HD)</option>
-                                <option value="720">720p (HD)</option>
-                                <option value="480">480p (SD)</option>
-                            </select>
-                        </div>
-                        <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-3 sm:pt-5">
-                            <label for="mt-opt-noplaylist" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                                <input id="mt-opt-noplaylist" type="checkbox" checked class="rounded border-slate-600 text-indigo-500">
-                                <span>Single video only</span>
-                            </label>
-                            <label for="mt-opt-meta" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                                <input id="mt-opt-meta" type="checkbox" class="rounded border-slate-600 text-indigo-500">
-                                <span>Embed cover &amp; tags</span>
-                            </label>
-                            <label for="mt-opt-subs" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-                                <input id="mt-opt-subs" type="checkbox" class="rounded border-slate-600 text-indigo-500">
-                                <span>Subtitles (en/id)</span>
-                            </label>
-                        </div>
+                    <div class="flex flex-wrap gap-3">
+                        <a id="mt-dl-mp4" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-dl-fmt="mp4"
+                            class="px-5 py-3 text-sm font-bold rounded-xl bg-indigo-600 text-white shadow-md hover:bg-indigo-700 transition-all inline-flex items-center gap-2 opacity-50 cursor-not-allowed">
+                            <i class="ph-bold ph-download" aria-hidden="true"></i>
+                            Download MP4 (Video + Audio)
+                        </a>
+                        <a id="mt-dl-mp3" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-dl-fmt="mp3"
+                            class="px-5 py-3 text-sm font-bold rounded-xl bg-white text-gray-800 border border-gray-200 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 transition-all inline-flex items-center gap-2 opacity-50 cursor-not-allowed">
+                            <i class="ph-bold ph-music-notes text-pink-600" aria-hidden="true"></i>
+                            Download MP3 (Audio)
+                        </a>
+                        <a id="mt-dl-m4a" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-dl-fmt="m4a"
+                            class="px-5 py-3 text-sm font-bold rounded-xl bg-white text-gray-800 border border-gray-200 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 transition-all inline-flex items-center gap-2 opacity-50 cursor-not-allowed">
+                            <i class="ph-bold ph-music-notes text-indigo-600" aria-hidden="true"></i>
+                            Download M4A (Audio)
+                        </a>
                     </div>
-
-                    <div class="space-y-2.5">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-3">
-                            <div class="min-w-0 flex-1">
-                                <span class="block text-[10px] font-mono uppercase tracking-wider text-indigo-400 mb-1">yt-dlp Command</span>
-                                <pre id="mt-cmd-ytdlp" class="font-mono text-xs text-emerald-300 whitespace-pre-wrap break-all select-all m-0"></pre>
-                            </div>
-                            <button type="button" id="mt-copy-ytdlp"
-                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 inline-flex items-center gap-1.5">
-                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy yt-dlp
-                            </button>
-                        </div>
-
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
-                            <div class="min-w-0 flex-1">
-                                <span class="block text-[10px] font-mono uppercase tracking-wider text-pink-400 mb-1">Local Python CLI (media-dl)</span>
-                                <pre id="mt-cmd-local" class="font-mono text-xs text-slate-200 whitespace-pre-wrap break-all select-all m-0"></pre>
-                            </div>
-                            <button type="button" id="mt-copy-local"
-                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 shrink-0 inline-flex items-center gap-1.5">
-                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy CLI
-                            </button>
-                        </div>
-                    </div>
-                    <p id="mt-status-msg" role="status" aria-live="polite" class="text-xs text-emerald-300 min-h-[1rem]"></p>
+                    <p id="mt-status-msg" role="status" aria-live="polite" class="text-xs font-medium text-indigo-700 min-h-[1rem]"></p>
                 </div>
 
                 <!-- Thumbnails Grid -->
@@ -647,20 +514,88 @@
                             <i class="ph-bold ph-eye text-indigo-600" aria-hidden="true"></i>
                             Official Thumbnails Preview
                         </h3>
-                        <span class="text-xs text-gray-500">Served directly from i.ytimg.com</span>
+                        <span class="text-xs text-gray-500">Served read-only from i.ytimg.com</span>
                     </div>
                     <div id="mt-thumbs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
-                            Paste a YouTube or Shorts URL above — or click <strong>Load Shorts Example</strong> — to inspect thumbnails and build your local download command.
+                            Paste a YouTube or Shorts URL above — or click <strong>Load Shorts Example</strong> — to enable Download buttons and inspect thumbnails.
                         </div>
                     </div>
                 </div>
+
+                <!-- Collapsible CLI / Advanced Command Builder -->
+                <details class="rounded-2xl bg-slate-900 text-slate-100 p-4 shadow-inner">
+                    <summary class="cursor-pointer text-xs sm:text-sm font-bold flex items-center justify-between gap-2 text-white select-none">
+                        <span class="inline-flex items-center gap-2">
+                            <i class="ph-bold ph-terminal-window text-indigo-400" aria-hidden="true"></i>
+                            CLI Fallback &amp; Advanced yt-dlp Options
+                        </span>
+                        <span class="text-[11px] font-mono text-slate-400">Expand</span>
+                    </summary>
+
+                    <div class="pt-4 mt-3 border-t border-slate-800 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                            <div>
+                                <label for="mt-mode-select" class="block text-[11px] font-semibold text-slate-300 mb-1">CLI Format</label>
+                                <select id="mt-mode-select" class="w-full px-3 py-2 text-xs font-medium bg-slate-800 text-white border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                    <option value="mp4-best">MP4 Best Quality</option>
+                                    <option value="mp4-h264">MP4 H.264 + AAC</option>
+                                    <option value="mp3">Audio Only (MP3)</option>
+                                    <option value="m4a">Audio Only (M4A)</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-2 sm:pt-4">
+                                <label for="mt-opt-noplaylist" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                    <input id="mt-opt-noplaylist" type="checkbox" checked class="rounded border-slate-600 text-indigo-500">
+                                    <span>Single video only</span>
+                                </label>
+                                <label for="mt-opt-meta" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                    <input id="mt-opt-meta" type="checkbox" class="rounded border-slate-600 text-indigo-500">
+                                    <span>Embed cover &amp; tags</span>
+                                </label>
+                                <label for="mt-opt-subs" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                    <input id="mt-opt-subs" type="checkbox" class="rounded border-slate-600 text-indigo-500">
+                                    <span>Subtitles (en/id)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+                                <div class="min-w-0 flex-1">
+                                    <span class="block text-[10px] font-mono uppercase tracking-wider text-indigo-400 mb-1">yt-dlp Command</span>
+                                    <pre id="mt-cmd-ytdlp" class="font-mono text-xs text-emerald-300 whitespace-pre-wrap break-all select-all m-0"></pre>
+                                </div>
+                                <button type="button" id="mt-copy-ytdlp"
+                                    class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 inline-flex items-center gap-1.5">
+                                    <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy yt-dlp
+                                </button>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                                <div class="min-w-0 flex-1">
+                                    <span class="block text-[10px] font-mono uppercase tracking-wider text-pink-400 mb-1">Local Python CLI (media-dl)</span>
+                                    <pre id="mt-cmd-local" class="font-mono text-xs text-slate-200 whitespace-pre-wrap break-all select-all m-0"></pre>
+                                </div>
+                                <button type="button" id="mt-copy-local"
+                                    class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 shrink-0 inline-flex items-center gap-1.5">
+                                    <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy CLI
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </details>
             </div>
         `;
 
         const urlInput = document.getElementById('mt-url-input');
         const parsedIdEl = document.getElementById('mt-parsed-id');
         const copyWatchBtn = document.getElementById('mt-copy-watch');
+        const dlButtons = [
+            document.getElementById('mt-dl-mp4'),
+            document.getElementById('mt-dl-mp3'),
+            document.getElementById('mt-dl-m4a')
+        ];
         const modeSelect = document.getElementById('mt-mode-select');
         const qualitySelect = document.getElementById('mt-quality-select');
         const optNoPlaylist = document.getElementById('mt-opt-noplaylist');
@@ -685,12 +620,24 @@
             const vid = parseYouTubeId(state.input);
             parsedIdEl.textContent = vid || (state.input.trim() ? 'Invalid URL/ID' : '—');
             parsedIdEl.className = vid
-                ? 'font-mono text-sm font-bold text-emerald-700'
-                : 'font-mono text-sm font-bold text-gray-500';
+                ? 'font-mono text-xs sm:text-sm font-bold text-emerald-700'
+                : 'font-mono text-xs sm:text-sm font-bold text-gray-500';
             copyWatchBtn.disabled = !vid;
 
-            const isAudio = state.mode === 'mp3' || state.mode === 'm4a';
-            qualitySelect.disabled = isAudio;
+            const canonicalUrl = vid ? `https://www.youtube.com/watch?v=${vid}` : '';
+            dlButtons.forEach(btn => {
+                if (!btn) return;
+                const fmt = btn.dataset.dlFmt;
+                if (vid) {
+                    btn.href = buildLocalDownloadUrl(canonicalUrl, fmt, state.quality);
+                    btn.setAttribute('aria-disabled', 'false');
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                } else {
+                    btn.href = '#';
+                    btn.setAttribute('aria-disabled', 'true');
+                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            });
 
             const built = buildMediaCommands(vid, state.mode, state.quality, {
                 noPlaylist: state.noPlaylist,
@@ -703,7 +650,7 @@
             if (!vid) {
                 thumbsGrid.innerHTML = `
                     <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
-                        Paste a valid YouTube, youtu.be, or Shorts URL above — or click <strong>Load Shorts Example</strong> — to extract thumbnails.
+                        Paste a valid YouTube, youtu.be, or Shorts URL above — or click <strong>Load Shorts Example</strong> — to enable Download buttons and extract thumbnails.
                     </div>
                 `;
                 return;
@@ -753,6 +700,18 @@
             });
         }
 
+        dlButtons.forEach(btn => {
+            btn?.addEventListener('click', (e) => {
+                if (btn.getAttribute('aria-disabled') === 'true') {
+                    e.preventDefault();
+                    statusMsg.textContent = 'Paste a YouTube / Shorts URL first, or click "Load Shorts Example".';
+                    urlInput.focus();
+                } else {
+                    statusMsg.textContent = `Opening local media-dl server (${LOCAL_DL_BASE}) for ${btn.dataset.dlFmt.toUpperCase()}...`;
+                }
+            });
+        });
+
         urlInput.addEventListener('input', (e) => { state.input = e.target.value; refresh(); });
         modeSelect.addEventListener('change', (e) => { state.mode = e.target.value; refresh(); });
         qualitySelect.addEventListener('change', (e) => { state.quality = e.target.value; refresh(); });
@@ -764,7 +723,7 @@
             state.input = 'https://www.youtube.com/shorts/U8WgJmJc0ZA';
             urlInput.value = state.input;
             refresh();
-            statusMsg.textContent = 'Loaded YouTube Shorts example (U8WgJmJc0ZA).';
+            statusMsg.textContent = 'Loaded YouTube Shorts example (U8WgJmJc0ZA) — click Download MP4, MP3, or M4A above.';
         });
         document.getElementById('mt-clear-btn')?.addEventListener('click', () => {
             state.input = '';
@@ -782,236 +741,165 @@
         refresh();
     }
 
-    function initToolsApp() {
-        const root = document.getElementById('tools-root');
-        if (!root || root.dataset.mounted === '1') return;
-        root.dataset.mounted = '1';
+    function initCvGenerator(workspaceEl) {
+        if (!workspaceEl || workspaceEl.dataset.mounted === '1') return;
+        workspaceEl.dataset.mounted = '1';
 
         let draft = loadDraft();
-        let activeToolId = 'cv-generator';
         let mobilePane = 'editor';
 
-        root.innerHTML = `
-            <!-- Extensible Tools Hub Selector -->
-            <div id="tools-hub-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8" role="tablist" aria-label="Available tools">
-                ${TOOLS_REGISTRY.map(tool => `
-                    <button type="button" role="tab"
-                        aria-selected="${tool.id === activeToolId ? 'true' : 'false'}"
-                        data-tool-id="${tool.id}"
-                        ${tool.active ? '' : 'disabled'}
-                        class="tool-hub-card text-left p-5 rounded-2xl border transition-all flex items-start gap-4 ${
-                            tool.active
-                                ? 'bg-white border-indigo-200 shadow-md ring-2 ring-indigo-500/15 hover:shadow-lg cursor-pointer'
-                                : 'bg-white/60 border-gray-200/80 opacity-75 cursor-not-allowed'
-                        }">
-                        <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                            tool.active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-100 text-gray-500'
-                        }">
-                            <i class="ph-bold ${tool.icon} text-xl" aria-hidden="true"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2 mb-1">
-                                <h3 class="font-bold text-gray-900 text-base">${escapeHtml(tool.title)}</h3>
-                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
-                                    tool.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'
-                                }">${escapeHtml(tool.badge)}</span>
-                            </div>
-                            <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(tool.description)}</p>
-                        </div>
+        workspaceEl.innerHTML = `
+            <!-- Toolbar -->
+            <div class="px-4 sm:px-6 py-4 border-b border-gray-200 bg-gray-50/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                    <i class="ph-bold ph-shield-check text-emerald-600 text-base" aria-hidden="true"></i>
+                    <span>Runs 100% locally in your browser · No personal defaults</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="cv-load-sample"
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-sparkle" aria-hidden="true"></i> Load Sample (Dummy)
                     </button>
-                `).join('')}
+                    <button type="button" id="cv-reset-btn"
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Reset
+                    </button>
+                    <button type="button" id="cv-import-btn"
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-upload-simple" aria-hidden="true"></i> Import JSON
+                    </button>
+                    <input id="cv-import-input" type="file" accept="application/json,.json" class="hidden" aria-label="Import CV JSON file">
+                    <button type="button" id="cv-export-json"
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-download" aria-hidden="true"></i> Export JSON
+                    </button>
+                    <button type="button" id="cv-print-btn"
+                        class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-printer" aria-hidden="true"></i> Export PDF / Print
+                    </button>
+                </div>
             </div>
 
-            <!-- Active Tool Workspace: ATS CV Generator -->
-            <div id="cv-generator-workspace" class="bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden">
-                <!-- Toolbar -->
-                <div class="px-4 sm:px-6 py-4 border-b border-gray-200 bg-gray-50/80 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2 text-xs text-gray-600 font-medium">
-                        <i class="ph-bold ph-shield-check text-emerald-600 text-base" aria-hidden="true"></i>
-                        <span>Runs 100% locally in your browser · No personal defaults</span>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="cv-load-sample"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors inline-flex items-center gap-1.5">
-                            <i class="ph-bold ph-sparkle" aria-hidden="true"></i> Load Sample (Dummy)
-                        </button>
-                        <button type="button" id="cv-reset-btn"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
-                            <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Reset
-                        </button>
-                        <button type="button" id="cv-import-btn"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
-                            <i class="ph-bold ph-upload-simple" aria-hidden="true"></i> Import JSON
-                        </button>
-                        <input id="cv-import-input" type="file" accept="application/json,.json" class="hidden" aria-label="Import CV JSON file">
-                        <button type="button" id="cv-export-json"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
-                            <i class="ph-bold ph-download" aria-hidden="true"></i> Export JSON
-                        </button>
-                        <button type="button" id="cv-print-btn"
-                            class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 transition-colors inline-flex items-center gap-1.5">
-                            <i class="ph-bold ph-printer" aria-hidden="true"></i> Export PDF / Print
-                        </button>
-                    </div>
-                </div>
+            <div id="cv-status-bar" role="status" aria-live="polite" class="hidden px-6 py-2 text-xs font-medium bg-indigo-50 text-indigo-700 border-b border-indigo-100"></div>
 
-                <div id="cv-status-bar" role="status" aria-live="polite" class="hidden px-6 py-2 text-xs font-medium bg-indigo-50 text-indigo-700 border-b border-indigo-100"></div>
+            <!-- Mobile/Tablet Editor vs Preview Toggle -->
+            <div class="xl:hidden px-4 pt-3 pb-2 border-b border-gray-100 flex gap-2 bg-white">
+                <button type="button" id="cv-tab-editor"
+                    class="flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white">
+                    Edit Content
+                </button>
+                <button type="button" id="cv-tab-preview"
+                    class="flex-1 py-2 text-xs font-semibold rounded-lg bg-gray-100 text-gray-700">
+                    Live A4 Preview
+                </button>
+            </div>
 
-                <!-- Mobile/Tablet Editor vs Preview Toggle -->
-                <div class="xl:hidden px-4 pt-3 pb-2 border-b border-gray-100 flex gap-2 bg-white">
-                    <button type="button" id="cv-tab-editor"
-                        class="flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white">
-                        Edit Content
-                    </button>
-                    <button type="button" id="cv-tab-preview"
-                        class="flex-1 py-2 text-xs font-semibold rounded-lg bg-gray-100 text-gray-700">
-                        Live A4 Preview
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 xl:grid-cols-12">
-                    <!-- Left Editor Pane -->
-                    <div id="cv-editor-pane" class="xl:block xl:col-span-6 p-4 sm:p-6 space-y-6 border-b xl:border-b-0 xl:border-r border-gray-200 bg-white">
-                        <!-- Theme & Appearance -->
-                        <div class="p-4 rounded-xl bg-gray-50 border border-gray-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label for="cv-template-select" class="block text-xs font-semibold text-gray-600 mb-1">Template</label>
-                                <select id="cv-template-select" class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
-                                    <option value="modern">Modern ATS</option>
-                                    <option value="classic">Classic Executive</option>
-                                    <option value="mono">Minimal Mono</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label for="cv-density-select" class="block text-xs font-semibold text-gray-600 mb-1">Spacing</label>
-                                <select id="cv-density-select" class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
-                                    <option value="standard">Standard</option>
-                                    <option value="compact">Compact (1-Page)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <span class="block text-xs font-semibold text-gray-600 mb-1">Accent Color</span>
-                                <div id="cv-accent-group" class="flex items-center gap-2 pt-1.5" role="group" aria-label="Resume accent color">
-                                    ${ACCENT_PRESETS.map(c => `
-                                        <button type="button" data-accent="${c.hex}" aria-label="${c.label} accent"
-                                            class="cv-accent-swatch w-7 h-7 rounded-full border-2 transition-transform hover:scale-110"
-                                            style="background-color: ${c.hex};"></button>
-                                    `).join('')}
-                                </div>
+            <div class="grid grid-cols-1 xl:grid-cols-12">
+                <!-- Left Editor Pane -->
+                <div id="cv-editor-pane" class="xl:block xl:col-span-6 p-4 sm:p-6 space-y-6 border-b xl:border-b-0 xl:border-r border-gray-200 bg-white">
+                    <div class="p-4 rounded-xl bg-gray-50 border border-gray-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="cv-template-select" class="block text-xs font-semibold text-gray-600 mb-1">Template</label>
+                            <select id="cv-template-select" class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                <option value="modern">Modern ATS</option>
+                                <option value="classic">Classic Executive</option>
+                                <option value="mono">Minimal Mono</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="cv-density-select" class="block text-xs font-semibold text-gray-600 mb-1">Spacing</label>
+                            <select id="cv-density-select" class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                <option value="standard">Standard</option>
+                                <option value="compact">Compact (1-Page)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <span class="block text-xs font-semibold text-gray-600 mb-1">Accent Color</span>
+                            <div id="cv-accent-group" class="flex items-center gap-2 pt-1.5" role="group" aria-label="Resume accent color">
+                                ${ACCENT_PRESETS.map(c => `
+                                    <button type="button" data-accent="${c.hex}" aria-label="${c.label} accent"
+                                        class="cv-accent-swatch w-7 h-7 rounded-full border-2 transition-transform hover:scale-110"
+                                        style="background-color: ${c.hex};"></button>
+                                `).join('')}
                             </div>
                         </div>
+                    </div>
 
-                        <!-- Personal / Header -->
-                        <fieldset class="space-y-3">
-                            <legend class="text-sm font-bold text-gray-900 flex items-center gap-2 mb-2">
-                                <i class="ph-bold ph-user text-indigo-600" aria-hidden="true"></i> Header & Contact
-                            </legend>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="cv-basics-fields"></div>
-                        </fieldset>
+                    <fieldset class="space-y-3">
+                        <legend class="text-sm font-bold text-gray-900 flex items-center gap-2 mb-2">
+                            <i class="ph-bold ph-user text-indigo-600" aria-hidden="true"></i> Header & Contact
+                        </legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="cv-basics-fields"></div>
+                    </fieldset>
 
-                        <!-- Summary -->
+                    <div>
+                        <label for="cv-summary-input" class="block text-sm font-bold text-gray-900 mb-2">Professional Summary</label>
+                        <textarea id="cv-summary-input" rows="3" placeholder="2-3 concise lines highlighting focus areas, stack, and measurable impact..."
+                            class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                                <i class="ph-bold ph-briefcase text-indigo-600" aria-hidden="true"></i> Experience
+                            </h4>
+                            <button type="button" id="cv-add-exp"
+                                class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
+                                <i class="ph-bold ph-plus" aria-hidden="true"></i> Add Role
+                            </button>
+                        </div>
+                        <div id="cv-exp-list" class="space-y-3"></div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                                <i class="ph-bold ph-rocket-launch text-indigo-600" aria-hidden="true"></i> Projects
+                            </h4>
+                            <button type="button" id="cv-add-proj"
+                                class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
+                                <i class="ph-bold ph-plus" aria-hidden="true"></i> Add Project
+                            </button>
+                        </div>
+                        <div id="cv-proj-list" class="space-y-3"></div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                                <i class="ph-bold ph-graduation-cap text-indigo-600" aria-hidden="true"></i> Education
+                            </h4>
+                            <button type="button" id="cv-add-edu"
+                                class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
+                                <i class="ph-bold ph-plus" aria-hidden="true"></i> Add Education
+                            </button>
+                        </div>
+                        <div id="cv-edu-list" class="space-y-3"></div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <i class="ph-bold ph-code text-indigo-600" aria-hidden="true"></i> Skills & Certifications
+                        </h4>
+                        <div class="grid grid-cols-1 gap-3" id="cv-skills-fields"></div>
                         <div>
-                            <label for="cv-summary-input" class="block text-sm font-bold text-gray-900 mb-2">Professional Summary</label>
-                            <textarea id="cv-summary-input" rows="3" placeholder="2-3 concise lines highlighting focus areas, stack, and measurable impact..."
+                            <label for="cv-certs-input" class="block text-xs font-semibold text-gray-600 mb-1">Certifications (one per line)</label>
+                            <textarea id="cv-certs-input" rows="2" placeholder="e.g. Certified Kubernetes Security Specialist — 2025"
                                 class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800"></textarea>
                         </div>
-
-                        <!-- Experience Repeater -->
-                        <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                                    <i class="ph-bold ph-briefcase text-indigo-600" aria-hidden="true"></i> Experience
-                                </h4>
-                                <button type="button" id="cv-add-exp"
-                                    class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
-                                    <i class="ph-bold ph-plus" aria-hidden="true"></i> Add Role
-                                </button>
-                            </div>
-                            <div id="cv-exp-list" class="space-y-3"></div>
-                        </div>
-
-                        <!-- Projects Repeater -->
-                        <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                                    <i class="ph-bold ph-rocket-launch text-indigo-600" aria-hidden="true"></i> Projects
-                                </h4>
-                                <button type="button" id="cv-add-proj"
-                                    class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
-                                    <i class="ph-bold ph-plus" aria-hidden="true"></i> Add Project
-                                </button>
-                            </div>
-                            <div id="cv-proj-list" class="space-y-3"></div>
-                        </div>
-
-                        <!-- Education Repeater -->
-                        <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                                    <i class="ph-bold ph-graduation-cap text-indigo-600" aria-hidden="true"></i> Education
-                                </h4>
-                                <button type="button" id="cv-add-edu"
-                                    class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
-                                    <i class="ph-bold ph-plus" aria-hidden="true"></i> Add Education
-                                </button>
-                            </div>
-                            <div id="cv-edu-list" class="space-y-3"></div>
-                        </div>
-
-                        <!-- Skills & Certifications -->
-                        <div class="space-y-3">
-                            <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
-                                <i class="ph-bold ph-code text-indigo-600" aria-hidden="true"></i> Skills & Certifications
-                            </h4>
-                            <div class="grid grid-cols-1 gap-3" id="cv-skills-fields"></div>
-                            <div>
-                                <label for="cv-certs-input" class="block text-xs font-semibold text-gray-600 mb-1">Certifications (one per line)</label>
-                                <textarea id="cv-certs-input" rows="2" placeholder="e.g. Certified Kubernetes Security Specialist — 2025"
-                                    class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800"></textarea>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Right Live A4 Preview Pane -->
-                    <div id="cv-preview-pane" class="hidden xl:block xl:col-span-6 p-4 sm:p-6 bg-slate-100/90 overflow-x-auto">
-                        <div class="flex items-center justify-between mb-3 text-xs text-gray-500">
-                            <span class="font-semibold uppercase tracking-wider">Live A4 Preview</span>
-                            <span>Selectable text · Ready for PDF</span>
-                        </div>
-                        <article id="cv-preview-sheet" class="cv-paper cv-theme-modern" aria-label="Generated CV Preview"></article>
                     </div>
                 </div>
+
+                <!-- Right Live A4 Preview Pane -->
+                <div id="cv-preview-pane" class="hidden xl:block xl:col-span-6 p-4 sm:p-6 bg-slate-100/90 overflow-x-auto">
+                    <div class="flex items-center justify-between mb-3 text-xs text-gray-500">
+                        <span class="font-semibold uppercase tracking-wider">Live A4 Preview</span>
+                        <span>Selectable text · Ready for PDF</span>
+                    </div>
+                    <article id="cv-preview-sheet" class="cv-paper cv-theme-modern" aria-label="Generated CV Preview"></article>
+                </div>
             </div>
-            <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
-            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
         `;
-
-        const cvWorkspace = document.getElementById('cv-generator-workspace');
-        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
-
-        function setActiveTool(toolId) {
-            activeToolId = toolId;
-            root.querySelectorAll('.tool-hub-card').forEach(card => {
-                const isActive = card.dataset.toolId === toolId;
-                card.setAttribute('aria-selected', String(isActive));
-                card.classList.toggle('border-indigo-200', isActive);
-                card.classList.toggle('shadow-md', isActive);
-                card.classList.toggle('ring-2', isActive);
-                card.classList.toggle('ring-indigo-500/15', isActive);
-                card.classList.toggle('border-gray-200', !isActive);
-            });
-            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
-            if (mediaWorkspace) {
-                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
-                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
-            }
-        }
-
-        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
-            card.addEventListener('click', () => {
-                if (!card.disabled) setActiveTool(card.dataset.toolId);
-            });
-        });
 
         const statusBar = document.getElementById('cv-status-bar');
         const previewSheet = document.getElementById('cv-preview-sheet');
@@ -1045,7 +933,7 @@
         }
 
         function syncAccentButtons() {
-            root.querySelectorAll('.cv-accent-swatch').forEach(btn => {
+            workspaceEl.querySelectorAll('.cv-accent-swatch').forEach(btn => {
                 const active = btn.dataset.accent.toLowerCase() === draft.accent.toLowerCase();
                 btn.classList.toggle('border-gray-900', active);
                 btn.classList.toggle('ring-2', active);
@@ -1250,7 +1138,7 @@
         summaryInput.addEventListener('input', (e) => { draft.summary = e.target.value; syncPreview(); });
         certsInput.addEventListener('input', (e) => { draft.certifications = e.target.value; syncPreview(); });
 
-        root.querySelectorAll('.cv-accent-swatch').forEach(btn => {
+        workspaceEl.querySelectorAll('.cv-accent-swatch').forEach(btn => {
             btn.addEventListener('click', () => {
                 draft.accent = btn.dataset.accent;
                 syncAccentButtons();
@@ -1331,6 +1219,81 @@
 
         hydrateAllFormControls();
         setMobilePane(mobilePane);
+    }
+
+    function initToolsApp() {
+        const root = document.getElementById('tools-root');
+        if (!root || root.dataset.mounted === '1') return;
+        root.dataset.mounted = '1';
+
+        let activeToolId = 'media-toolkit';
+
+        root.innerHTML = `
+            <div id="tools-hub-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8" role="tablist" aria-label="Available tools">
+                ${TOOLS_REGISTRY.map(tool => {
+                    const isActive = tool.id === activeToolId;
+                    return `
+                        <button type="button" role="tab"
+                            aria-selected="${isActive ? 'true' : 'false'}"
+                            data-tool-id="${tool.id}"
+                            class="tool-hub-card text-left p-5 rounded-2xl border transition-all flex items-start gap-4 cursor-pointer ${
+                                isActive
+                                    ? 'bg-white border-indigo-200 shadow-md ring-2 ring-indigo-500/15 hover:shadow-lg'
+                                    : 'bg-white border-gray-200 hover:border-indigo-200 hover:shadow-md'
+                            }">
+                            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-indigo-600 text-white shadow-sm">
+                                <i class="ph-bold ${tool.icon} text-xl" aria-hidden="true"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <h3 class="font-bold text-gray-900 text-base">${escapeHtml(tool.title)}</h3>
+                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                                        isActive
+                                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    }">${escapeHtml(tool.badge)}</span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">${escapeHtml(tool.description)}</p>
+                            </div>
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+
+            <div id="media-toolkit-workspace" class="bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
+            <div id="cv-generator-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
+        `;
+
+        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
+        const cvWorkspace = document.getElementById('cv-generator-workspace');
+
+        function setActiveTool(toolId) {
+            activeToolId = toolId;
+            document.body.classList.remove('printing-cv');
+            root.querySelectorAll('.tool-hub-card').forEach(card => {
+                const isActive = card.dataset.toolId === toolId;
+                card.setAttribute('aria-selected', String(isActive));
+                card.classList.toggle('border-indigo-200', isActive);
+                card.classList.toggle('shadow-md', isActive);
+                card.classList.toggle('ring-2', isActive);
+                card.classList.toggle('ring-indigo-500/15', isActive);
+                card.classList.toggle('border-gray-200', !isActive);
+            });
+            if (mediaWorkspace) {
+                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
+                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
+            }
+            if (cvWorkspace) {
+                cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
+                if (toolId === 'cv-generator') initCvGenerator(cvWorkspace);
+            }
+        }
+
+        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
+            card.addEventListener('click', () => setActiveTool(card.dataset.toolId));
+        });
+
+        setActiveTool(activeToolId);
     }
 
     window.__mountToolsApp = initToolsApp;
