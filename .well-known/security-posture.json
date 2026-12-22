@@ -22,7 +22,7 @@
       "css/tailwind.css (precompiled static Tailwind CSS v3.4.17) + inlined critical CSS",
       "css/style.min.css + css/icons.min.css (self-hosted Inter/Outfit/JetBrains Mono & subsetted WOFF2 icons)",
       "js/*.min.js (deferred minified scripts)",
-      "js/cv-generator.min.js (lazy-loaded on #tools, 100% browser-side with HTML escaping)",
+      "js/cv-generator.min.js (lazy-loaded on #tools: CV Generator & Media Toolkit, 100% browser-side)",
       "js/vendor/chart.umd.min.js (lazy-loaded on #skills + local source map)"
     ],
     "referrerPolicy": "strict-origin-when-cross-origin",

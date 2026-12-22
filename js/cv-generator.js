@@ -20,12 +20,12 @@
             active: true
         },
         {
-            id: 'upcoming-lab',
-            title: 'Security & Prompt Lab',
-            badge: 'Planned',
-            icon: 'ph-wrench',
-            description: 'Extensible workspace slot for future client-side developer utilities and AI/AppSec checklists.',
-            active: false
+            id: 'media-toolkit',
+            title: 'YouTube & Media Toolkit',
+            badge: 'Live',
+            icon: 'ph-television',
+            description: 'Parse YouTube & Shorts URLs, grab official high-res thumbnails, and build ready-to-run local yt-dlp MP4/MP3 commands.',
+            active: true
         }
     ];
 
@@ -211,7 +211,36 @@
                         <strong>Load Sample (Dummy)</strong> to test the A4 layout.
                     </p>
                 </div>
-            `;
+                <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
+            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
+        `;
+
+        const cvWorkspace = document.getElementById('cv-generator-workspace');
+        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
+
+        function setActiveTool(toolId) {
+            activeToolId = toolId;
+            root.querySelectorAll('.tool-hub-card').forEach(card => {
+                const isActive = card.dataset.toolId === toolId;
+                card.setAttribute('aria-selected', String(isActive));
+                card.classList.toggle('border-indigo-200', isActive);
+                card.classList.toggle('shadow-md', isActive);
+                card.classList.toggle('ring-2', isActive);
+                card.classList.toggle('ring-indigo-500/15', isActive);
+                card.classList.toggle('border-gray-200', !isActive);
+            });
+            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
+            if (mediaWorkspace) {
+                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
+                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
+            }
+        }
+
+        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
+            card.addEventListener('click', () => {
+                if (!card.disabled) setActiveTool(card.dataset.toolId);
+            });
+        });
         }
 
         const b = d.basics;
@@ -247,7 +276,36 @@
                     </div>
                     ${bullets.length ? `<ul class="cv-bullets">${bullets.map(line => `<li>${escapeHtml(line.replace(/^[•\-*]\s*/, ''))}</li>`).join('')}</ul>` : ''}
                 </article>
-            `;
+                <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
+            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
+        `;
+
+        const cvWorkspace = document.getElementById('cv-generator-workspace');
+        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
+
+        function setActiveTool(toolId) {
+            activeToolId = toolId;
+            root.querySelectorAll('.tool-hub-card').forEach(card => {
+                const isActive = card.dataset.toolId === toolId;
+                card.setAttribute('aria-selected', String(isActive));
+                card.classList.toggle('border-indigo-200', isActive);
+                card.classList.toggle('shadow-md', isActive);
+                card.classList.toggle('ring-2', isActive);
+                card.classList.toggle('ring-indigo-500/15', isActive);
+                card.classList.toggle('border-gray-200', !isActive);
+            });
+            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
+            if (mediaWorkspace) {
+                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
+                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
+            }
+        }
+
+        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
+            card.addEventListener('click', () => {
+                if (!card.disabled) setActiveTool(card.dataset.toolId);
+            });
+        });
         }).join('');
 
         const projHtml = d.projects.filter(p => p.name || p.impact || p.stack).map(item => `
@@ -331,7 +389,36 @@
                     <ul class="cv-bullets">${certLines.map(c => `<li>${escapeHtml(c.replace(/^[•\-*]\s*/, ''))}</li>`).join('')}</ul>
                 </section>
             ` : ''}
+            <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
+            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
         `;
+
+        const cvWorkspace = document.getElementById('cv-generator-workspace');
+        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
+
+        function setActiveTool(toolId) {
+            activeToolId = toolId;
+            root.querySelectorAll('.tool-hub-card').forEach(card => {
+                const isActive = card.dataset.toolId === toolId;
+                card.setAttribute('aria-selected', String(isActive));
+                card.classList.toggle('border-indigo-200', isActive);
+                card.classList.toggle('shadow-md', isActive);
+                card.classList.toggle('ring-2', isActive);
+                card.classList.toggle('ring-indigo-500/15', isActive);
+                card.classList.toggle('border-gray-200', !isActive);
+            });
+            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
+            if (mediaWorkspace) {
+                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
+                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
+            }
+        }
+
+        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
+            card.addEventListener('click', () => {
+                if (!card.disabled) setActiveTool(card.dataset.toolId);
+            });
+        });
     }
 
     function buildInputField(id, label, value, placeholder, attrs = '') {
@@ -341,7 +428,358 @@
                 <input id="${id}" type="text" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${attrs}
                     class="w-full px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 text-gray-800">
             </div>
+            <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
+            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
         `;
+
+        const cvWorkspace = document.getElementById('cv-generator-workspace');
+        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
+
+        function setActiveTool(toolId) {
+            activeToolId = toolId;
+            root.querySelectorAll('.tool-hub-card').forEach(card => {
+                const isActive = card.dataset.toolId === toolId;
+                card.setAttribute('aria-selected', String(isActive));
+                card.classList.toggle('border-indigo-200', isActive);
+                card.classList.toggle('shadow-md', isActive);
+                card.classList.toggle('ring-2', isActive);
+                card.classList.toggle('ring-indigo-500/15', isActive);
+                card.classList.toggle('border-gray-200', !isActive);
+            });
+            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
+            if (mediaWorkspace) {
+                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
+                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
+            }
+        }
+
+        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
+            card.addEventListener('click', () => {
+                if (!card.disabled) setActiveTool(card.dataset.toolId);
+            });
+        });
+    }
+
+    function parseYouTubeId(input) {
+        const raw = (input || '').trim();
+        if (!raw) return '';
+        if (/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
+        try {
+            const url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+            const host = url.hostname.replace(/^www\./, '').toLowerCase();
+            if (host === 'youtu.be') {
+                const seg = url.pathname.split('/').filter(Boolean)[0] || '';
+                return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : '';
+            }
+            if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+                const v = url.searchParams.get('v') || '';
+                if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+                const parts = url.pathname.split('/').filter(Boolean);
+                if (parts.length >= 2 && ['shorts', 'embed', 'live', 'v'].includes(parts[0])) {
+                    return /^[A-Za-z0-9_-]{11}$/.test(parts[1]) ? parts[1] : '';
+                }
+            }
+        } catch (e) { /* invalid URL */ }
+        return '';
+    }
+
+    function buildMediaCommands(videoId, mode, quality, opts) {
+        const targetUrl = videoId
+            ? `https://www.youtube.com/watch?v=${videoId}`
+            : 'https://www.youtube.com/shorts/U8WgJmJc0ZA';
+        const qSuffix = quality && quality !== 'best' ? `[height<=${quality}]` : '';
+        const parts = ['yt-dlp'];
+        if (opts.noPlaylist) parts.push('--no-playlist');
+
+        if (mode === 'mp4-best') {
+            parts.push(`-f "bv*${qSuffix}[ext=mp4]+ba[ext=m4a]/bv*${qSuffix}+ba/b${qSuffix}"`, '--merge-output-format mp4');
+        } else if (mode === 'mp4-h264') {
+            parts.push(`-S "vcodec:h264,acodec:aac${quality && quality !== 'best' ? `,res:${quality}` : ''}"`, '--merge-output-format mp4');
+        } else if (mode === 'mp3') {
+            parts.push('-x', '--audio-format mp3', '--audio-quality 0');
+        } else if (mode === 'm4a') {
+            parts.push('-x', '--audio-format m4a', '--audio-quality 0');
+        }
+
+        if (opts.embedMeta) parts.push('--embed-metadata', '--embed-thumbnail');
+        if (opts.subs) parts.push('--write-auto-subs', '--sub-langs "en.*,id.*"');
+        parts.push('-o "%(title).120B [%(id)s].%(ext)s"', `"${targetUrl}"`);
+
+        const localFmt = (mode === 'mp3' || mode === 'm4a') ? mode : 'mp4';
+        const localQ = localFmt === 'mp4' && quality && quality !== 'best' ? ` -q ${quality}` : '';
+        const localCmd = `uv run python media_dl.py "${targetUrl}" -f ${localFmt}${localQ}`;
+        return { ytDlpCmd: parts.join(' '), localCmd, watchUrl: targetUrl, shortUrl: videoId ? `https://youtu.be/${videoId}` : '' };
+    }
+
+    function initMediaToolkit(workspaceEl) {
+        if (!workspaceEl || workspaceEl.dataset.mounted === '1') return;
+        workspaceEl.dataset.mounted = '1';
+
+        const state = {
+            input: '',
+            mode: 'mp4-best',
+            quality: 'best',
+            noPlaylist: true,
+            embedMeta: false,
+            subs: false
+        };
+
+        workspaceEl.innerHTML = `
+            <div class="px-4 sm:px-6 py-4 border-b border-gray-200 bg-gray-50/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                    <i class="ph-bold ph-shield-check text-emerald-600 text-base" aria-hidden="true"></i>
+                    <span>100% browser-side parser · Official thumbnails &amp; local yt-dlp/ffmpeg command builder</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="mt-sample-btn"
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-sparkle" aria-hidden="true"></i> Load Shorts Example
+                    </button>
+                    <button type="button" id="mt-clear-btn"
+                        class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Clear
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-6 space-y-6 bg-white">
+                <!-- URL Input & Parsed Links -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                    <div class="lg:col-span-7">
+                        <label for="mt-url-input" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                            YouTube / Shorts URL or 11-char Video ID
+                        </label>
+                        <input id="mt-url-input" type="text"
+                            placeholder="https://www.youtube.com/shorts/U8WgJmJc0ZA or https://youtu.be/..."
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800">
+                    </div>
+                    <div class="lg:col-span-5">
+                        <div class="p-3 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-between gap-2 min-h-[44px]">
+                            <div class="min-w-0">
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500">Parsed Video ID</span>
+                                <code id="mt-parsed-id" class="font-mono text-sm font-bold text-indigo-600">—</code>
+                            </div>
+                            <button type="button" id="mt-copy-watch" disabled
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 transition-colors inline-flex items-center gap-1.5 shrink-0">
+                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy Clean URL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Command Builder Options -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 text-slate-100 space-y-4 shadow-inner">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold flex items-center gap-2 text-white">
+                            <i class="ph-bold ph-terminal-window text-indigo-400" aria-hidden="true"></i>
+                            Local Download Command Builder (MP4 / MP3 / M4A)
+                        </h3>
+                        <span class="text-[11px] font-mono text-slate-400">Requires local yt-dlp + ffmpeg</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label for="mt-mode-select" class="block text-[11px] font-semibold text-slate-300 mb-1">Format / Codec</label>
+                            <select id="mt-mode-select" class="w-full px-3 py-2 text-xs font-medium bg-slate-800 text-white border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                <option value="mp4-best">MP4 Best Quality (Video + Audio)</option>
+                                <option value="mp4-h264">MP4 H.264 + AAC (Universal)</option>
+                                <option value="mp3">Audio Only (MP3 320k)</option>
+                                <option value="m4a">Audio Only (M4A)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="mt-quality-select" class="block text-[11px] font-semibold text-slate-300 mb-1">Max Resolution</label>
+                            <select id="mt-quality-select" class="w-full px-3 py-2 text-xs font-medium bg-slate-800 text-white border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                <option value="best">Best Available</option>
+                                <option value="2160">2160p (4K)</option>
+                                <option value="1440">1440p (2K)</option>
+                                <option value="1080">1080p (Full HD)</option>
+                                <option value="720">720p (HD)</option>
+                                <option value="480">480p (SD)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-3 sm:pt-5">
+                            <label for="mt-opt-noplaylist" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                <input id="mt-opt-noplaylist" type="checkbox" checked class="rounded border-slate-600 text-indigo-500">
+                                <span>Single video only</span>
+                            </label>
+                            <label for="mt-opt-meta" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                <input id="mt-opt-meta" type="checkbox" class="rounded border-slate-600 text-indigo-500">
+                                <span>Embed cover &amp; tags</span>
+                            </label>
+                            <label for="mt-opt-subs" class="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                                <input id="mt-opt-subs" type="checkbox" class="rounded border-slate-600 text-indigo-500">
+                                <span>Subtitles (en/id)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-3">
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-mono uppercase tracking-wider text-indigo-400 mb-1">yt-dlp Command</span>
+                                <pre id="mt-cmd-ytdlp" class="font-mono text-xs text-emerald-300 whitespace-pre-wrap break-all select-all m-0"></pre>
+                            </div>
+                            <button type="button" id="mt-copy-ytdlp"
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 inline-flex items-center gap-1.5">
+                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy yt-dlp
+                            </button>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-[10px] font-mono uppercase tracking-wider text-pink-400 mb-1">Local Python CLI (media-dl)</span>
+                                <pre id="mt-cmd-local" class="font-mono text-xs text-slate-200 whitespace-pre-wrap break-all select-all m-0"></pre>
+                            </div>
+                            <button type="button" id="mt-copy-local"
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 shrink-0 inline-flex items-center gap-1.5">
+                                <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy CLI
+                            </button>
+                        </div>
+                    </div>
+                    <p id="mt-status-msg" role="status" aria-live="polite" class="text-xs text-emerald-300 min-h-[1rem]"></p>
+                </div>
+
+                <!-- Thumbnails Grid -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            <i class="ph-bold ph-eye text-indigo-600" aria-hidden="true"></i>
+                            Official Thumbnails Preview
+                        </h3>
+                        <span class="text-xs text-gray-500">Served directly from i.ytimg.com</span>
+                    </div>
+                    <div id="mt-thumbs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
+                            Paste a YouTube or Shorts URL above — or click <strong>Load Shorts Example</strong> — to inspect thumbnails and build your local download command.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const urlInput = document.getElementById('mt-url-input');
+        const parsedIdEl = document.getElementById('mt-parsed-id');
+        const copyWatchBtn = document.getElementById('mt-copy-watch');
+        const modeSelect = document.getElementById('mt-mode-select');
+        const qualitySelect = document.getElementById('mt-quality-select');
+        const optNoPlaylist = document.getElementById('mt-opt-noplaylist');
+        const optMeta = document.getElementById('mt-opt-meta');
+        const optSubs = document.getElementById('mt-opt-subs');
+        const cmdYtDlpEl = document.getElementById('mt-cmd-ytdlp');
+        const cmdLocalEl = document.getElementById('mt-cmd-local');
+        const thumbsGrid = document.getElementById('mt-thumbs-grid');
+        const statusMsg = document.getElementById('mt-status-msg');
+
+        async function copyCmd(text, label) {
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                statusMsg.textContent = `Copied ${label} to clipboard.`;
+            } catch (e) {
+                statusMsg.textContent = `Select the ${label} text manually to copy.`;
+            }
+        }
+
+        function refresh() {
+            const vid = parseYouTubeId(state.input);
+            parsedIdEl.textContent = vid || (state.input.trim() ? 'Invalid URL/ID' : '—');
+            parsedIdEl.className = vid
+                ? 'font-mono text-sm font-bold text-emerald-700'
+                : 'font-mono text-sm font-bold text-gray-500';
+            copyWatchBtn.disabled = !vid;
+
+            const isAudio = state.mode === 'mp3' || state.mode === 'm4a';
+            qualitySelect.disabled = isAudio;
+
+            const built = buildMediaCommands(vid, state.mode, state.quality, {
+                noPlaylist: state.noPlaylist,
+                embedMeta: state.embedMeta,
+                subs: state.subs
+            });
+            cmdYtDlpEl.textContent = built.ytDlpCmd;
+            cmdLocalEl.textContent = built.localCmd;
+
+            if (!vid) {
+                thumbsGrid.innerHTML = `
+                    <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
+                        Paste a valid YouTube, youtu.be, or Shorts URL above — or click <strong>Load Shorts Example</strong> — to extract thumbnails.
+                    </div>
+                `;
+                return;
+            }
+
+            const variants = [
+                { key: 'maxresdefault', label: 'Max Resolution (1280×720)', file: 'maxresdefault.jpg' },
+                { key: 'sddefault', label: 'Standard Definition (640×480)', file: 'sddefault.jpg' },
+                { key: 'hqdefault', label: 'High Quality (480×360)', file: 'hqdefault.jpg' },
+                { key: 'oar2', label: 'Shorts Vertical Poster', file: 'oar2.jpg' }
+            ];
+
+            thumbsGrid.innerHTML = variants.map(v => {
+                const imgUrl = `https://i.ytimg.com/vi/${vid}/${v.file}`;
+                return `
+                    <div class="rounded-xl border border-gray-200 overflow-hidden bg-gray-50 flex flex-col">
+                        <div class="aspect-video bg-slate-900/5 flex items-center justify-center overflow-hidden">
+                            <img src="${imgUrl}" alt="${escapeHtml(v.label)} for ${vid}" loading="lazy" decoding="async"
+                                data-thumb-img="${v.key}" class="w-full h-full object-contain">
+                        </div>
+                        <div class="p-3 bg-white border-t border-gray-200 flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-gray-700">${escapeHtml(v.label)}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-copy-thumb="${imgUrl}"
+                                    class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-gray-100 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700">
+                                    Copy URL
+                                </button>
+                                <a href="${imgUrl}" target="_blank" rel="noopener noreferrer"
+                                    class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 inline-flex items-center gap-1">
+                                    Open <i class="ph-bold ph-arrow-up-right" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            thumbsGrid.querySelectorAll('img[data-thumb-img]').forEach(img => {
+                img.addEventListener('error', () => {
+                    const wrap = img.parentElement;
+                    if (!wrap) return;
+                    wrap.innerHTML = '<span class="text-xs text-gray-400">Variant unavailable for this video</span>';
+                }, { once: true });
+            });
+            thumbsGrid.querySelectorAll('[data-copy-thumb]').forEach(btn => {
+                btn.addEventListener('click', () => copyCmd(btn.dataset.copyThumb, 'thumbnail URL'));
+            });
+        }
+
+        urlInput.addEventListener('input', (e) => { state.input = e.target.value; refresh(); });
+        modeSelect.addEventListener('change', (e) => { state.mode = e.target.value; refresh(); });
+        qualitySelect.addEventListener('change', (e) => { state.quality = e.target.value; refresh(); });
+        optNoPlaylist.addEventListener('change', (e) => { state.noPlaylist = e.target.checked; refresh(); });
+        optMeta.addEventListener('change', (e) => { state.embedMeta = e.target.checked; refresh(); });
+        optSubs.addEventListener('change', (e) => { state.subs = e.target.checked; refresh(); });
+
+        document.getElementById('mt-sample-btn')?.addEventListener('click', () => {
+            state.input = 'https://www.youtube.com/shorts/U8WgJmJc0ZA';
+            urlInput.value = state.input;
+            refresh();
+            statusMsg.textContent = 'Loaded YouTube Shorts example (U8WgJmJc0ZA).';
+        });
+        document.getElementById('mt-clear-btn')?.addEventListener('click', () => {
+            state.input = '';
+            urlInput.value = '';
+            statusMsg.textContent = '';
+            refresh();
+        });
+        copyWatchBtn.addEventListener('click', () => {
+            const vid = parseYouTubeId(state.input);
+            if (vid) copyCmd(`https://www.youtube.com/watch?v=${vid}`, 'canonical YouTube URL');
+        });
+        document.getElementById('mt-copy-ytdlp')?.addEventListener('click', () => copyCmd(cmdYtDlpEl.textContent, 'yt-dlp command'));
+        document.getElementById('mt-copy-local')?.addEventListener('click', () => copyCmd(cmdLocalEl.textContent, 'local media-dl command'));
+
+        refresh();
     }
 
     function initToolsApp() {
@@ -544,7 +982,36 @@
                     </div>
                 </div>
             </div>
+            <!-- Active Tool 2 Workspace: YouTube & Media Toolkit -->
+            <div id="media-toolkit-workspace" class="hidden bg-white/95 rounded-2xl shadow-xl border border-gray-200/80 overflow-hidden"></div>
         `;
+
+        const cvWorkspace = document.getElementById('cv-generator-workspace');
+        const mediaWorkspace = document.getElementById('media-toolkit-workspace');
+
+        function setActiveTool(toolId) {
+            activeToolId = toolId;
+            root.querySelectorAll('.tool-hub-card').forEach(card => {
+                const isActive = card.dataset.toolId === toolId;
+                card.setAttribute('aria-selected', String(isActive));
+                card.classList.toggle('border-indigo-200', isActive);
+                card.classList.toggle('shadow-md', isActive);
+                card.classList.toggle('ring-2', isActive);
+                card.classList.toggle('ring-indigo-500/15', isActive);
+                card.classList.toggle('border-gray-200', !isActive);
+            });
+            if (cvWorkspace) cvWorkspace.classList.toggle('hidden', toolId !== 'cv-generator');
+            if (mediaWorkspace) {
+                mediaWorkspace.classList.toggle('hidden', toolId !== 'media-toolkit');
+                if (toolId === 'media-toolkit') initMediaToolkit(mediaWorkspace);
+            }
+        }
+
+        root.querySelectorAll('.tool-hub-card[data-tool-id]').forEach(card => {
+            card.addEventListener('click', () => {
+                if (!card.disabled) setActiveTool(card.dataset.toolId);
+            });
+        });
 
         const statusBar = document.getElementById('cv-status-bar');
         const previewSheet = document.getElementById('cv-preview-sheet');
