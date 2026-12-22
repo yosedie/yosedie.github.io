@@ -382,7 +382,7 @@
     function buildMediaCommands(videoId, mode, quality, opts) {
         const targetUrl = videoId
             ? `https://www.youtube.com/watch?v=${videoId}`
-            : 'https://www.youtube.com/shorts/U8WgJmJc0ZA';
+            : 'https://youtu.be/jNQXAC9IVRw?si=0xYN3qudRUCKjzNW';
         const qSuffix = quality && quality !== 'best' ? `[height<=${quality}]` : '';
         const parts = ['yt-dlp'];
         if (opts.noPlaylist) parts.push('--no-playlist');
@@ -429,7 +429,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="mt-sample-btn"
                         class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors inline-flex items-center gap-1.5">
-                        <i class="ph-bold ph-sparkle" aria-hidden="true"></i> Load Shorts Example
+                        <i class="ph-bold ph-sparkle" aria-hidden="true"></i> Load Example
                     </button>
                     <button type="button" id="mt-clear-btn"
                         class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-gray-700 border border-gray-200 hover:bg-gray-100 transition-colors inline-flex items-center gap-1.5">
@@ -446,7 +446,7 @@
                             Paste YouTube, Shorts, or Share URL
                         </label>
                         <input id="mt-url-input" type="text"
-                            placeholder="https://www.youtube.com/shorts/U8WgJmJc0ZA or https://youtu.be/..."
+                            placeholder="https://youtu.be/jNQXAC9IVRw?si=0xYN3qudRUCKjzNW or https://youtube.com/..."
                             class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 text-gray-800">
                     </div>
                     <div class="lg:col-span-3">
@@ -518,7 +518,7 @@
                     </div>
                     <div id="mt-thumbs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
-                            Paste a YouTube or Shorts URL above — or click <strong>Load Shorts Example</strong> — to enable Download buttons and inspect thumbnails.
+                            Paste a YouTube or Shorts URL above — or click <strong>Load Example</strong> — to enable Download buttons and inspect thumbnails.
                         </div>
                     </div>
                 </div>
@@ -650,17 +650,20 @@
             if (!vid) {
                 thumbsGrid.innerHTML = `
                     <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
-                        Paste a valid YouTube, youtu.be, or Shorts URL above — or click <strong>Load Shorts Example</strong> — to enable Download buttons and extract thumbnails.
+                        Paste a valid YouTube, youtu.be, or Shorts URL above — or click <strong>Load Example</strong> — to enable Download buttons and extract thumbnails.
                     </div>
                 `;
                 return;
             }
 
             const variants = [
-                { key: 'maxresdefault', label: 'Max Resolution (1280×720)', file: 'maxresdefault.jpg' },
-                { key: 'sddefault', label: 'Standard Definition (640×480)', file: 'sddefault.jpg' },
                 { key: 'hqdefault', label: 'High Quality (480×360)', file: 'hqdefault.jpg' },
-                { key: 'oar2', label: 'Shorts Vertical Poster', file: 'oar2.jpg' }
+                { key: 'mqdefault', label: 'Medium Quality (320×180)', file: 'mqdefault.jpg' }
+            ];
+            const hdLinks = [
+                { label: 'MaxRes (1280×720)', file: 'maxresdefault.jpg' },
+                { label: 'SD (640×480)', file: 'sddefault.jpg' },
+                { label: 'Shorts Poster (oar2)', file: 'oar2.jpg' }
             ];
 
             thumbsGrid.innerHTML = variants.map(v => {
@@ -686,7 +689,22 @@
                         </div>
                     </div>
                 `;
-            }).join('');
+            }).join('') + `
+                <div class="md:col-span-2 p-3 rounded-xl bg-gray-50 border border-gray-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-gray-600">Optional HD Thumbnail Links (video-dependent):</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${hdLinks.map(h => {
+                            const hUrl = `https://i.ytimg.com/vi/${vid}/${h.file}`;
+                            return `
+                                <span class="inline-flex items-center gap-1 bg-white border border-gray-200 rounded-lg px-2 py-1">
+                                    <a href="${hUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-700 hover:underline">${escapeHtml(h.label)}</a>
+                                    <button type="button" data-copy-thumb="${hUrl}" class="text-[10px] font-semibold text-gray-500 hover:text-indigo-700 px-1" aria-label="Copy ${escapeHtml(h.label)} URL">Copy</button>
+                                </span>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
 
             thumbsGrid.querySelectorAll('img[data-thumb-img]').forEach(img => {
                 img.addEventListener('error', () => {
@@ -704,7 +722,7 @@
             btn?.addEventListener('click', (e) => {
                 if (btn.getAttribute('aria-disabled') === 'true') {
                     e.preventDefault();
-                    statusMsg.textContent = 'Paste a YouTube / Shorts URL first, or click "Load Shorts Example".';
+                    statusMsg.textContent = 'Paste a YouTube / Shorts URL first, or click "Load Example".';
                     urlInput.focus();
                 } else {
                     statusMsg.textContent = `Opening local media-dl server (${LOCAL_DL_BASE}) for ${btn.dataset.dlFmt.toUpperCase()}...`;
@@ -720,10 +738,10 @@
         optSubs.addEventListener('change', (e) => { state.subs = e.target.checked; refresh(); });
 
         document.getElementById('mt-sample-btn')?.addEventListener('click', () => {
-            state.input = 'https://www.youtube.com/shorts/U8WgJmJc0ZA';
+            state.input = 'https://youtu.be/jNQXAC9IVRw?si=0xYN3qudRUCKjzNW';
             urlInput.value = state.input;
             refresh();
-            statusMsg.textContent = 'Loaded YouTube Shorts example (U8WgJmJc0ZA) — click Download MP4, MP3, or M4A above.';
+            statusMsg.textContent = 'Loaded example video (jNQXAC9IVRw) — click Download MP4, MP3, or M4A above.';
         });
         document.getElementById('mt-clear-btn')?.addEventListener('click', () => {
             state.input = '';
