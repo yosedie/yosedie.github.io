@@ -132,6 +132,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (id === 'skills' && typeof window.initSkillsChart === 'function') {
             window.initSkillsChart();
         }
+        // Lazy-load the client-side Tools & CV Generator module only when visiting #tools
+        if (id === 'tools' && typeof window.initToolsHub === 'function') {
+            window.initToolsHub();
+        }
     }
 
     function goToSection(id) {
@@ -228,6 +232,43 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         return chartLoadPromise;
     }
+
+    // --- Tools Hub & CV Generator — lazy-loaded script & mounted on first #tools visit ---
+    let toolsLoadPromise = null;
+    function ensureToolsModule() {
+        if (typeof window.__mountToolsApp === 'function') return Promise.resolve();
+        if (toolsLoadPromise) return toolsLoadPromise;
+        toolsLoadPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'js/cv-generator.min.js?v=1';
+            s.async = true;
+            s.addEventListener('load', () => resolve(), { once: true });
+            s.addEventListener('error', (err) => {
+                toolsLoadPromise = null;
+                reject(err);
+            }, { once: true });
+            document.head.appendChild(s);
+        });
+        return toolsLoadPromise;
+    }
+
+    window.initToolsHub = async function () {
+        if (document.body.dataset.toolsMounted || document.body.dataset.toolsLoading) return;
+        const toolsRoot = document.getElementById('tools-root');
+        if (!toolsRoot) return;
+        document.body.dataset.toolsLoading = '1';
+        try {
+            await ensureToolsModule();
+            if (typeof window.__mountToolsApp === 'function') {
+                window.__mountToolsApp();
+                document.body.dataset.toolsMounted = '1';
+            }
+        } catch (e) {
+            /* preserve clean DOM on network failure */
+        } finally {
+            delete document.body.dataset.toolsLoading;
+        }
+    };
 
     window.initSkillsChart = async function () {
         if (document.body.dataset.skillsChartBuilt || document.body.dataset.skillsChartLoading) return;
@@ -2150,6 +2191,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <button type="button" class="ctx-item" data-section="about"><i class="ph ph-user" aria-hidden="true"></i>About Me</button>
         <button type="button" class="ctx-item" data-section="skills"><i class="ph ph-code" aria-hidden="true"></i>Skills</button>
         <button type="button" class="ctx-item" data-section="projects"><i class="ph ph-rocket-launch" aria-hidden="true"></i>Projects</button>
+        <button type="button" class="ctx-item" data-section="tools"><i class="ph ph-wrench" aria-hidden="true"></i>Tools</button>
         <button type="button" class="ctx-item" data-section="contact"><i class="ph ph-envelope" aria-hidden="true"></i>Contact</button>
         <div class="ctx-sep"></div>
         <a class="ctx-item" href="https://github.com/yosedie" target="_blank" rel="noopener noreferrer"><i class="ph ph-github-logo" aria-hidden="true"></i>GitHub Profile</a>

@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { closeTerminal(); return; }
         const t = e.target;
-        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
         if (e.key.length !== 1) return;
         termBuf = (termBuf + e.key.toLowerCase()).slice(-4);
         if (termBuf === 'hack') { termBuf = ''; openTerminal(); }

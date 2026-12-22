@@ -44,10 +44,12 @@
     function isEditable(el) {
         if (!el || el.nodeType !== 1) return false;
         var tag = el.tagName;
-        return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable;
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable ||
+            (typeof el.closest === 'function' && !!el.closest('#cv-preview-sheet'));
     }
 
     function blockContext(e) {
+        if (isEditable(e.target)) return;
         e.preventDefault();             // cancels the browser's native context menu
         e.stopImmediatePropagation();   // smothers any other contextmenu handler
         if (window.__ctxOpen) window.__ctxOpen(e); // hand over to the custom menu
