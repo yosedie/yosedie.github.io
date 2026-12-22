@@ -549,7 +549,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </p>
                     <div class="mb-7 inline-flex flex-wrap items-center justify-center gap-3 px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 shadow-sm max-w-full">
                         <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Email</span>
-                        <span id="contact-email-text" class="font-mono text-sm sm:text-base font-semibold text-gray-900 select-all break-all">${p.email}</span>
+                        <span id="contact-email-text" class="font-mono text-sm sm:text-base font-semibold text-gray-900 break-all">${p.email}</span>
                         <span class="copy-wrap">
                             <button type="button" id="copy-email-btn"
                                 class="copy-button px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer"
@@ -595,7 +595,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (ok) {
                         showContactStatus(`Copied ${value} to clipboard.`, false);
                     } else {
-                        showContactStatus(`Copy failed — please select ${value} manually.`, true);
+                        showContactStatus(`Copy failed — use Send Email or Open in Gmail for ${value}.`, true);
                     }
                 }
 
