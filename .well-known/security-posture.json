@@ -1,0 +1,30 @@
+{
+  "service": "yosedie.github.io",
+  "owner": "Yosedie — AI Engineer & AppSec / AI Security",
+  "disclosure": {
+    "rfc9116": "https://yosedie.github.io/.well-known/security.txt",
+    "contact": "ryosedie@gmail.com"
+  },
+  "threatModel": {
+    "hosting": "Static GitHub Pages (HTTPS/HSTS enforced, zero server-side state or database)",
+    "focusAreas": [
+      "Supply-chain integrity (self-hosted JS + SRI-pinned stylesheets)",
+      "XSS & inline execution elimination (script-src 'self')",
+      "Clickjacking & UI misuse resistance",
+      "Clean telemetry & zero console/CSP noise"
+    ]
+  },
+  "controls": {
+    "csp": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self'",
+    "inlineScripts": 0,
+    "sri": "SHA-384 Subresource Integrity on all version-pinned CDN stylesheets (@phosphor-icons/web@2.1.2, devicon@v2.18.0)",
+    "selfHostedAssets": [
+      "css/tailwind.css (precompiled static Tailwind CSS v3.4.17)",
+      "js/vendor/chart.umd.min.js (Chart.js v4.5.1 + local source map)"
+    ],
+    "referrerPolicy": "strict-origin-when-cross-origin",
+    "frameProtection": "Runtime top-window enforcement in js/guard.js (static hosting fallback)",
+    "domHygiene": "Programmatic addEventListener bindings & textContent rendering"
+  },
+  "easterEgg": "Type 'hack' anywhere on the page, or run window.__secAudit() in DevTools Console."
+}

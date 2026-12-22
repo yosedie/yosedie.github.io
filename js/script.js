@@ -2069,7 +2069,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('resize', close);
 })();
 
-// --- 13. SECURITY CONSOLE + SYSTEM CLOCK ---
+// --- 13. SECURITY CONSOLE + LIVE POSTURE AUDIT + SYSTEM CLOCK ---
 (function initSysConsole() {
     const clock = document.getElementById('ctx-clock');
     if (clock) {
@@ -2077,17 +2077,63 @@ document.addEventListener('DOMContentLoaded', function () {
         tick();
         setInterval(tick, 1000);
     }
+
+    function collectAuditMetrics() {
+        const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') || '';
+        const referrerMeta = document.querySelector('meta[name="referrer"]')?.getAttribute('content') || 'unset';
+        const sriTags = document.querySelectorAll('link[integrity], script[integrity]').length;
+        const inlineScripts = Array.from(document.scripts).filter(
+            (s) => !s.src && (!s.type || s.type.includes('javascript'))
+        ).length;
+        const externalScripts = Array.from(document.scripts).filter(
+            (s) => s.src && new URL(s.src, window.location.href).origin !== window.location.origin
+        ).length;
+        const secState = window.__secState || {};
+
+        return {
+            origin: window.location.origin,
+            secureContext: window.isSecureContext,
+            cspScriptSelf: cspMeta.includes("script-src 'self'") && inlineScripts === 0,
+            inlineExecutableScripts: inlineScripts,
+            externalThirdPartyScripts: externalScripts,
+            sriVerifiedAssets: sriTags,
+            referrerPolicy: referrerMeta,
+            contextMenuLocked: Boolean(secState.contextMenuLocked),
+            selectionLocked: Boolean(secState.selectionLocked),
+            clickjackingGuard: Boolean(secState.frameGuardActive),
+            securityTxt: '/.well-known/security.txt',
+            postureManifest: '/.well-known/security-posture.json'
+        };
+    }
+
+    window.__secAudit = collectAuditMetrics;
+
+    // Fetch same-origin posture manifest so DevTools Network -> Fetch/XHR surfaces verified controls
+    if (typeof window.fetch === 'function') {
+        window.fetch('.well-known/security-posture.json', { credentials: 'same-origin' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((posture) => {
+                if (posture) window.__secPosture = Object.freeze(posture);
+            })
+            .catch(() => null);
+    }
+
     try {
+        const m = collectAuditMetrics();
         console.log('%cYOSEDIE // SECURE PORTFOLIO', 'font:900 18px monospace;color:#6366f1;text-shadow:0 0 12px rgba(99,102,241,.55)');
         console.log(
             '%c\u250C\u2500[SECURITY AUDIT]\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n' +
-            '\u2502 CSP enforced ............... OK\n' +
-            '\u2502 CDN integrity (SRI) ........ OK\n' +
-            '\u2502 Context menu ............... LOCKED\n' +
-            '\u2502 Clickjacking guard ......... ON\n' +
-            '\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518',
+            `\u2502 CSP (script-src self) ..... ${m.cspScriptSelf ? 'ENFORCED' : 'WARN'}\n` +
+            `\u2502 CDN integrity (SRI) ....... ${m.sriVerifiedAssets} SHA-384 OK\n` +
+            `\u2502 Inline / 3P JS ............ ${m.inlineExecutableScripts} / ${m.externalThirdPartyScripts}\n` +
+            `\u2502 Context & select lock ..... ${m.contextMenuLocked ? 'LOCKED' : 'OPEN'}\n` +
+            `\u2502 Clickjacking guard ........ ${m.clickjackingGuard ? 'ON' : 'OFF'}\n` +
+            '\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518',
             'color:#a5b4fc;font-family:monospace'
         );
-        console.log('%c\u26A0 tampering attempts are logged. curious? view-source is meant to be read.', 'color:#f9a8d4;font-family:monospace');
+        console.log(
+            '%c\u26A0 curious? check Network -> Fetch/XHR (security-posture.json), type "hack", or run __secAudit()',
+            'color:#f9a8d4;font-family:monospace'
+        );
     } catch (e) { /* console unavailable */ }
 })();

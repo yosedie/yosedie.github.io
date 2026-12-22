@@ -1,4 +1,21 @@
 <!DOCTYPE html>
+<!--
+================================================================================
+ YOSEDIE // CLIENT-SIDE APPSEC & ARCHITECTURE BRIEFING (view-source)
+================================================================================
+ Welcome, source inspector. Hardening controls active on this static site:
+   [1] Strict Script CSP    : script-src 'self' (0 inline scripts, 0 3P JS)
+   [2] Supply-Chain SRI     : SHA-384 integrity on all versioned CDN CSS
+   [3] Zero-CDN JS Runtime  : Precompiled Tailwind CSS + self-hosted Chart.js
+   [4] Runtime Frame Guard  : Top-window enforcement + UI lock in js/guard.js
+   [5] RFC 9116 Disclosure  : /.well-known/security.txt & security-posture.json
+
+ Explore further:
+   - Network -> Fetch/XHR   : Inspect .well-known/security-posture.json
+   - DevTools Console       : Run window.__secAudit() for live DOM metrics
+   - Keyboard Easter Egg    : Type "hack" anywhere to open live audit terminal
+================================================================================
+-->
 <html lang="en" class="scroll-smooth">
 
 <head>
@@ -6,8 +23,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yosedie | AI Engineer Portfolio</title>
 
-    <!-- Anti right-click & selection lock: registered first, capture phase -->
-    <script src="js/guard.js?v=1"></script>
+    <!-- Anti right-click, frame guard & selection lock: registered first, capture phase -->
+    <script src="js/guard.js?v=2"></script>
 
     <meta name="description"
         content="Portfolio of Yosedie, an AI Engineer building agentic AI systems, LLM applications, computer vision pipelines, and AI security & GRC defenses.">
@@ -660,10 +677,10 @@
     <!-- Link to Data -->
     <script src="js/data.js?v=6"></script>
     <!-- Link to the main script -->
-    <script src="js/script.js?v=11"></script>
+    <script src="js/script.js?v=12"></script>
     <!-- Rain Effect -->
     <script src="js/rain.js?v=7"></script>
-    <script src="js/effects.js?v=5"></script>
+    <script src="js/effects.js?v=6"></script>
 </body>
 
 </html>

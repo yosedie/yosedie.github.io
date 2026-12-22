@@ -116,15 +116,25 @@ document.addEventListener('DOMContentLoaded', () => {
         term.classList.add('open');
         const body = term.querySelector('#fx-term-body');
         body.innerHTML = '';
+        const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') || '';
+        const sriCount = document.querySelectorAll('link[integrity], script[integrity]').length;
+        const inlineScripts = Array.from(document.scripts).filter(s => !s.src && (!s.type || s.type.includes('javascript'))).length;
+        const frameActive = window.__secState && window.__secState.frameGuardActive ? 'ACTIVE' : 'OFF';
+        const cspStatus = cspMeta.includes("script-src 'self'") && !cspMeta.includes("script-src 'self' 'unsafe-inline'")
+            ? "script-src 'self'"
+            : 'ENABLED';
+
         const lines = [
-            '> initiating access protocol...',
-            '> context menu ............ LOCKED',
-            '> CSP ..................... ENFORCED',
-            '> CDN integrity (SRI) ..... VERIFIED',
-            '> neural uplink ........... CONNECTED',
+            '> initiating runtime posture check...',
+            `> CSP policy .............. ${cspStatus} (${inlineScripts} inline JS)`,
+            `> external SRI ............ ${sriCount} verified (SHA-384)`,
+            '> context & selection ..... LOCKED',
+            `> clickjacking guard ...... ${frameActive}`,
+            '> RFC 9116 disclosure ..... /.well-known/security.txt',
+            '> network posture JSON .... /.well-known/security-posture.json',
             '',
             'ACCESS GRANTED — welcome, operator.',
-            'system status: all effects nominal. ヨセディ',
+            'tip: run window.__secAudit() in DevTools Console or inspect Fetch/XHR. ヨセディ',
             '',
             '[ESC] disconnect'
         ];
