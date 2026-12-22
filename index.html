@@ -7,41 +7,7 @@
     <title>Yosedie | AI Engineer Portfolio</title>
 
     <!-- Anti right-click & selection lock: registered first, capture phase -->
-    <script>
-        (function () {
-            'use strict';
-            function isEditable(el) {
-                if (!el || el.nodeType !== 1) return false;
-                var tag = el.tagName;
-                return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable;
-            }
-            function blockContext(e) {
-                e.preventDefault();             // cancels the browser's native context menu
-                e.stopImmediatePropagation();   // smothers any other contextmenu handler
-                if (window.__ctxOpen) window.__ctxOpen(e); // hand over to the custom menu
-                return false;
-            }
-            function blockSelection(e) {
-                if (isEditable(e.target)) return;
-                e.preventDefault();
-                return false;
-            }
-            function blockSelectAllKey(e) {
-                if (isEditable(e.target)) return;
-                if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key && e.key.toLowerCase() === 'a') {
-                    e.preventDefault();
-                }
-            }
-            // window capture runs before document capture; both layers armed for redundancy
-            window.addEventListener('contextmenu', blockContext, { capture: true });
-            document.addEventListener('contextmenu', blockContext, { capture: true });
-            window.addEventListener('selectstart', blockSelection, { capture: true });
-            document.addEventListener('selectstart', blockSelection, { capture: true });
-            window.addEventListener('dragstart', blockSelection, { capture: true });
-            document.addEventListener('dragstart', blockSelection, { capture: true });
-            window.addEventListener('keydown', blockSelectAllKey, { capture: true });
-        })();
-    </script>
+    <script src="js/guard.js?v=1"></script>
 
     <meta name="description"
         content="Portfolio of Yosedie, an AI Engineer building agentic AI systems, LLM applications, computer vision pipelines, and AI security & GRC defenses.">
@@ -81,31 +47,35 @@
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
 
-    <!-- Tailwind CSS (for layout utilities) -->
+    <!-- Tailwind CSS (precompiled production bundle) & Security Policy -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-    <script src="js/tailwind.play.js?v=1"></script>
-    <script>
-        if (typeof tailwind !== 'undefined') {
-            tailwind.config = { darkMode: 'class' };
-        }
-    </script>
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <link rel="stylesheet" href="css/tailwind.css?v=1">
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/style.css?v=13">
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"
-        integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
-        crossorigin="anonymous"></script>
+    <!-- Chart.js (self-hosted with local source map under 'self') -->
+    <script src="js/vendor/chart.umd.min.js?v=4.5.1"></script>
 
-    <!-- Icons (Phosphor Icons - lightweight and clean) -->
-    <script src="https://unpkg.com/@phosphor-icons/web@2.1.2/src/index.js"
-        integrity="sha384-J7cw2fbG1T4C5MirTVUxsZGaMfw2m0XsCgOQEqUvB1OF9VIsHWuZF1GmyVRzs7eu"
-        crossorigin="anonymous"></script>
+    <!-- Icons (Phosphor Icons - declarative stylesheets with SRI, zero runtime injector) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
+        integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7"
+        crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css"
+        integrity="sha384-nblAP2mo2pVPyMQZDw9Xy9Cwgs9lowushAYep4w5+Q9kF4Ibf3n0B/gCMVdR+Vqy"
+        crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/fill/style.css"
+        integrity="sha384-pPVoXE8ft+zxKtxIDDI7SfTK6y95NHm4qa+hKEg/hs8VkjW5IP+9/dGOPCbDpUPl"
+        crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/duotone/style.css"
+        integrity="sha384-UVFvhZP7fWAENUPOoq61rJg5ef6QZW0k5vpAn71041/QS4STvUcJQCGNhStZLGx9"
+        crossorigin="anonymous">
     <!-- DevIcons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.18.0/devicon.min.css"
+        integrity="sha384-IFjxIKlvgyAc/5tXXd/XhJ3PLi4dLuAR1AfVgwcTAQzexIouhxg2ebx3Nh1Zi/59"
+        crossorigin="anonymous">
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
@@ -690,7 +660,7 @@
     <!-- Link to Data -->
     <script src="js/data.js?v=6"></script>
     <!-- Link to the main script -->
-    <script src="js/script.js?v=10"></script>
+    <script src="js/script.js?v=11"></script>
     <!-- Rain Effect -->
     <script src="js/rain.js?v=7"></script>
     <script src="js/effects.js?v=5"></script>

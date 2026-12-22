@@ -400,9 +400,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 heroContent.innerHTML = `
                     <div class="inline-block p-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 mb-4 animate-float">
                         <div class="bg-white rounded-full p-2">
-                            <img src="${p.avatar}" alt="${p.name}"
-                                class="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-xl"
-                                onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27160%27 height=%27160%27 viewBox=%270 0 160 160%27%3E%3Crect fill=%27%234F46E5%27 width=%27160%27 height=%27160%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-size=%2760%27 fill=%27white%27%3E${p.name.charAt(0)}%3C/text%3E%3C/svg%3E'">
+                            <img id="hero-avatar-img" src="${p.avatar}" alt="${p.name}"
+                                class="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-xl">
                         </div>
                     </div>
 
@@ -435,6 +434,15 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
                 `;
+
+                const heroAvatarImg = document.getElementById('hero-avatar-img');
+                if (heroAvatarImg) {
+                    heroAvatarImg.addEventListener('error', () => {
+                        const initial = (p.name || 'Y').charAt(0).toUpperCase();
+                        const svgFallback = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect fill="#4F46E5" width="160" height="160"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="60" fill="white">${initial}</text></svg>`;
+                        heroAvatarImg.src = 'data:image/svg+xml,' + encodeURIComponent(svgFallback);
+                    }, { once: true });
+                }
             }
 
             // ===== ABOUT SECTION =====
@@ -489,6 +497,15 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
                 `;
+
+                const heroAvatarImg = document.getElementById('hero-avatar-img');
+                if (heroAvatarImg) {
+                    heroAvatarImg.addEventListener('error', () => {
+                        const initial = (p.name || 'Y').charAt(0).toUpperCase();
+                        const svgFallback = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect fill="#4F46E5" width="160" height="160"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="60" fill="white">${initial}</text></svg>`;
+                        heroAvatarImg.src = 'data:image/svg+xml,' + encodeURIComponent(svgFallback);
+                    }, { once: true });
+                }
             }
 
             // ===== GITHUB STATS =====
@@ -497,21 +514,37 @@ document.addEventListener('DOMContentLoaded', function () {
                 const u = p.githubUsername;
                 githubContainer.innerHTML = `
                     <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
-                        <img src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/3-stats.svg"
-                            alt="GitHub Stats" class="max-w-full h-auto"
-                            onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full text-gray-400\'><i class=\'ph ph-github-logo text-4xl\'></i><span class=\'ml-2\'>Stats unavailable</span></div>'">
+                        <img data-fallback-icon="ph-github-logo" data-fallback-text="Stats unavailable"
+                            src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/3-stats.svg"
+                            alt="GitHub Stats" class="max-w-full h-auto">
                     </div>
                     <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
-                        <img src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/1-repos-per-language.svg"
-                            alt="Top Languages" class="max-w-full h-auto"
-                            onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full text-gray-400\'><i class=\'ph ph-code text-4xl\'></i><span class=\'ml-2\'>Languages unavailable</span></div>'">
+                        <img data-fallback-icon="ph-code" data-fallback-text="Languages unavailable"
+                            src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/1-repos-per-language.svg"
+                            alt="Top Languages" class="max-w-full h-auto">
                     </div>
                     <div class="md:col-span-2 bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
-                        <img src="https://streak-stats.demolab.com/?user=${u}&theme=transparent&fire=EC4899&ring=4F46E5&currStreakLabel=4F46E5&hide_border=true"
-                            alt="GitHub Streak" class="max-w-full h-auto"
-                            onerror="this.parentElement.innerHTML='<div class=\'flex items-center justify-center h-full text-gray-400\'><i class=\'ph ph-fire text-4xl\'></i><span class=\'ml-2\'>Streak unavailable</span></div>'">
+                        <img data-fallback-icon="ph-fire" data-fallback-text="Streak unavailable"
+                            src="https://streak-stats.demolab.com/?user=${u}&theme=transparent&fire=EC4899&ring=4F46E5&currStreakLabel=4F46E5&hide_border=true"
+                            alt="GitHub Streak" class="max-w-full h-auto">
                     </div>
                 `;
+                githubContainer.querySelectorAll('img[data-fallback-text]').forEach(img => {
+                    img.addEventListener('error', () => {
+                        const parent = img.parentElement;
+                        if (!parent) return;
+                        const wrap = document.createElement('div');
+                        wrap.className = 'flex items-center justify-center h-full text-gray-400';
+                        const icon = document.createElement('i');
+                        icon.className = `ph ${img.dataset.fallbackIcon || 'ph-warning'} text-4xl`;
+                        icon.setAttribute('aria-hidden', 'true');
+                        const label = document.createElement('span');
+                        label.className = 'ml-2';
+                        label.textContent = img.dataset.fallbackText || 'Unavailable';
+                        wrap.append(icon, label);
+                        parent.replaceChildren(wrap);
+                    }, { once: true });
+                });
             }
 
             // ===== LEARNING SECTION =====
