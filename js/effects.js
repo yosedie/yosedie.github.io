@@ -80,8 +80,23 @@ document.addEventListener('DOMContentLoaded', () => {
             card.classList.add('fx-scan', 'fx-glowcard');
         });
     }
-    tagCards();
-    new MutationObserver(() => tagCards()).observe(document.body, { childList: true, subtree: true });
+    let tagCardsTimer = 0;
+    function scheduleTagCards() {
+        if (tagCardsTimer) return;
+        tagCardsTimer = setTimeout(() => {
+            tagCardsTimer = 0;
+            tagCards();
+        }, 120);
+    }
+    if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(tagCards, { timeout: 1200 });
+    } else {
+        setTimeout(tagCards, 250);
+    }
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+        new MutationObserver(scheduleTagCards).observe(mainEl, { childList: true, subtree: true });
+    }
 
     document.addEventListener('mousemove', (e) => {
         const card = e.target.closest('.fx-glowcard');
@@ -117,7 +132,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = term.querySelector('#fx-term-body');
         body.innerHTML = '';
         const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') || '';
-        const sriCount = document.querySelectorAll('link[integrity], script[integrity]').length;
+        const extJs = Array.from(document.scripts).filter(
+            (s) => s.src && new URL(s.src, window.location.href).origin !== window.location.origin
+        ).length;
         const inlineScripts = Array.from(document.scripts).filter(s => !s.src && (!s.type || s.type.includes('javascript'))).length;
         const frameActive = window.__secState && window.__secState.frameGuardActive ? 'ACTIVE' : 'OFF';
         const cspStatus = cspMeta.includes("script-src 'self'") && !cspMeta.includes("script-src 'self' 'unsafe-inline'")
@@ -127,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const lines = [
             '> initiating runtime posture check...',
             `> CSP policy .............. ${cspStatus} (${inlineScripts} inline JS)`,
-            `> external SRI ............ ${sriCount} verified (SHA-384)`,
+            `> third-party JS .......... ${extJs} (100% self-hosted JS)`,
             '> context & selection ..... LOCKED',
             `> clickjacking guard ...... ${frameActive}`,
             '> RFC 9116 disclosure ..... /.well-known/security.txt',
@@ -163,7 +180,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const canvas = document.createElement('canvas');
         canvas.id = 'fx-constellation';
         canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
-        document.body.insertBefore(canvas, document.body.firstChild);
         const ctx = canvas.getContext('2d');
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         let w = 0, h = 0, nodes = [];
@@ -175,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
             canvas.width = w * dpr; canvas.height = h * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             if (!nodes.length || Math.abs(w - prevW) > 24) {
-                const count = Math.max(30, Math.min(70, Math.floor(w / 18)));
+                const count = Math.max(24, Math.min(44, Math.floor(w / 24)));
                 nodes = Array.from({ length: count }, () => ({
                     x: Math.random() * w, y: Math.random() * h,
                     vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
@@ -189,6 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         resize();
+        document.body.insertBefore(canvas, document.body.firstChild);
         window.addEventListener('resize', resize);
         window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
         document.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999; });
@@ -533,8 +550,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     wirePanel();
 
-    /* ---------- boot ---------- */
-    initConstellation();
+    /* ---------- boot (keep heavy canvas & listeners off the critical LCP frame) ---------- */
     initParallax();
     initHUD();
+    function scheduleConstellation() {
+        setTimeout(initConstellation, 850);
+    }
+    if (document.readyState === 'complete') {
+        scheduleConstellation();
+    } else {
+        window.addEventListener('load', scheduleConstellation, { once: true });
+    }
 });

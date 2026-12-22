@@ -1,3 +1,36 @@
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 600;
+    font-display: swap;
+    src: url('fonts/inter-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'Outfit';
+    font-style: normal;
+    font-weight: 300 800;
+    font-display: swap;
+    src: url('fonts/outfit-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url('fonts/jetbrains-mono-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.ph, .ph-bold, .ph-fill, .ph-duotone, [class^="devicon-"] {
+    display: inline-block;
+    min-width: 1em;
+    line-height: 1;
+}
+
 :root {
     --primary-color: #4F46E5;
     --primary-hover: #4338ca;
@@ -26,6 +59,7 @@ html {
 
 body {
     font-family: 'Inter', sans-serif;
+    font-size-adjust: from-font;
     color: var(--text-primary);
     background: linear-gradient(135deg, var(--bg-gradient-1) 0%, #FFFFFF 50%, var(--bg-gradient-2) 100%);
     background-attachment: fixed;
@@ -40,6 +74,7 @@ h4,
 h5,
 h6 {
     font-family: 'Outfit', sans-serif;
+    font-size-adjust: from-font;
     letter-spacing: -0.02em;
 }
 
@@ -1743,6 +1778,9 @@ main.main-content > section.active-section {
     scrollbar-width: none;
     padding-top: 4vh;
     padding-bottom: 4vh;
+}
+main.main-content > section.active-section:not(#hero),
+body.section-switching main.main-content > section#hero.active-section {
     animation: section-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 main.main-content > section.active-section::-webkit-scrollbar {

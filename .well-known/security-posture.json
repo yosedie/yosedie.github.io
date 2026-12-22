@@ -8,22 +8,24 @@
   "threatModel": {
     "hosting": "Static GitHub Pages (HTTPS/HSTS enforced, zero server-side state or database)",
     "focusAreas": [
-      "Supply-chain integrity (self-hosted JS + SRI-pinned stylesheets)",
+      "Minimal supply-chain surface (zero third-party scripts, self-hosted assets)",
       "XSS & inline execution elimination (script-src 'self')",
       "Clickjacking & UI misuse resistance",
-      "Clean telemetry & zero console/CSP noise"
+      "Clean telemetry, Core Web Vitals optimization & zero console/CSP noise"
     ]
   },
   "controls": {
-    "csp": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self'",
+    "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
     "inlineScripts": 0,
-    "sri": "SHA-384 Subresource Integrity on all version-pinned CDN stylesheets (@phosphor-icons/web@2.1.2, devicon@v2.18.0)",
+    "externalScripts": 0,
     "selfHostedAssets": [
-      "css/tailwind.css (precompiled static Tailwind CSS v3.4.17)",
-      "js/vendor/chart.umd.min.js (Chart.js v4.5.1 + local source map)"
+      "css/tailwind.css (precompiled static Tailwind CSS v3.4.17) + inlined critical CSS",
+      "css/style.min.css + css/icons.min.css (self-hosted Inter/Outfit/JetBrains Mono & subsetted WOFF2 icons)",
+      "js/*.min.js (deferred minified scripts)",
+      "js/vendor/chart.umd.min.js (lazy-loaded on #skills + local source map)"
     ],
     "referrerPolicy": "strict-origin-when-cross-origin",
-    "frameProtection": "Runtime top-window enforcement in js/guard.js (static hosting fallback)",
+    "frameProtection": "Runtime top-window enforcement in js/guard.min.js (static hosting fallback)",
     "domHygiene": "Programmatic addEventListener bindings & textContent rendering"
   },
   "easterEgg": "Type 'hack' anywhere on the page, or run window.__secAudit() in DevTools Console."

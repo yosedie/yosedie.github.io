@@ -2,7 +2,7 @@ var portfolioData = {
     "profile": {
         "name": "Yosedie",
         "title": "AI Engineer",
-        "avatar": "https://github.com/yosedie.png",
+        "avatar": "https://avatars.githubusercontent.com/u/47469365?v=4",
         "heroHeading": "Hello, I'm <span class='bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-pink-600'>Yosedie</span>",
         "heroDescription": "A passionate <span class='font-semibold text-indigo-600'>AI Engineer</span> building agentic AI systems — LLM applications, computer vision, and multi-agent applications — and securing them. I live at the intersection of AI and cybersecurity: making agents powerful, then making them hard to attack.",
         "quote": "\"Leveraging the art of prompt engineering to secure AI models, ensuring safety through semantic precision rather than complex code\"",

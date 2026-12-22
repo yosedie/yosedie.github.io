@@ -35,9 +35,11 @@ document.addEventListener('DOMContentLoaded', function () {
     overlay.className = 'fixed inset-0 bg-black/50 z-40 hidden md:hidden transition-opacity opacity-0';
     document.body.appendChild(overlay);
 
+    const desktopMq = window.matchMedia('(min-width: 768px)');
+
     function syncSidebarInert() {
         if (!sidebar) return;
-        const isDesktop = window.innerWidth >= 768;
+        const isDesktop = desktopMq.matches;
         const isOpen = !sidebar.classList.contains('-translate-x-full');
         sidebar.inert = !isDesktop && !isOpen;
     }
@@ -63,8 +65,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         } else {
             overlay.classList.remove('hidden');
-            void overlay.offsetWidth;
-            overlay.classList.add('opacity-100');
+            requestAnimationFrame(() => {
+                if (!sidebar.classList.contains('-translate-x-full')) {
+                    overlay.classList.add('opacity-100');
+                }
+            });
             sidebar.classList.remove('-translate-x-full');
             sidebar.classList.add('open');
             if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'true');
@@ -81,9 +86,9 @@ document.addEventListener('DOMContentLoaded', function () {
         overlay.addEventListener('click', () => toggleMenu(false));
     }
     syncSidebarInert();
-    window.addEventListener('resize', syncSidebarInert);
+    desktopMq.addEventListener('change', syncSidebarInert);
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && sidebar && window.innerWidth < 768 && !sidebar.classList.contains('-translate-x-full')) {
+        if (e.key === 'Escape' && sidebar && !desktopMq.matches && !sidebar.classList.contains('-translate-x-full')) {
             toggleMenu(false);
             if (mobileMenuBtn) mobileMenuBtn.focus();
         }
@@ -97,33 +102,40 @@ document.addEventListener('DOMContentLoaded', function () {
         const target = document.getElementById(id);
         if (!target) return;
 
-        sections.forEach(s => s.classList.toggle('active-section', s === target));
-        target.scrollTop = 0;
-        window.scrollTo(0, 0);
-
-        navLinks.forEach(link => {
-            const isMatch = link.dataset.section === id;
-            link.classList.toggle('active', isMatch);
-            if (isMatch) link.setAttribute('aria-current', 'page');
-            else link.removeAttribute('aria-current');
-        });
-
-        if (typeof window.revealActiveSection === 'function') {
-            window.revealActiveSection(target);
+        if (id !== 'hero' && typeof window.ensureSecondarySections === 'function') {
+            window.ensureSecondarySections();
         }
 
-        // Build the skills chart on first visit (a hidden canvas has no size)
+        const alreadyActive = target.classList.contains('active-section');
+        if (!alreadyActive) {
+            document.body.classList.add('section-switching');
+            sections.forEach(s => s.classList.toggle('active-section', s === target));
+            if (target.scrollTop) target.scrollTop = 0;
+            if (window.scrollY) window.scrollTo(0, 0);
+
+            navLinks.forEach(link => {
+                const isMatch = link.dataset.section === id;
+                link.classList.toggle('active', isMatch);
+                if (isMatch) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            });
+
+            if (typeof window.revealActiveSection === 'function') {
+                window.revealActiveSection(target);
+            }
+            if (window.rainControls && typeof window.rainControls.updateObstacles === 'function') {
+                setTimeout(() => window.rainControls.updateObstacles(), 80);
+            }
+        }
+
+        // Build the skills chart lazily on first visit (a hidden canvas has no size)
         if (id === 'skills' && typeof window.initSkillsChart === 'function') {
             window.initSkillsChart();
-        }
-
-        if (window.rainControls && typeof window.rainControls.updateObstacles === 'function') {
-            setTimeout(() => window.rainControls.updateObstacles(), 80);
         }
     }
 
     function goToSection(id) {
-        if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
+        if (sidebar && !sidebar.classList.contains('-translate-x-full') && !desktopMq.matches) {
             toggleMenu(false);
         }
         showSection(id);
@@ -170,17 +182,23 @@ document.addEventListener('DOMContentLoaded', function () {
             sectionObservers.set(sectionEl, obs);
         }
 
-        const viewH = sectionEl.clientHeight || window.innerHeight;
-        targets.forEach((el, i) => {
-            if (el.classList.contains('revealed')) return;
-            const rect = el.getBoundingClientRect();
-            const isAlreadyVisible = rect.height > 0 && rect.top < viewH + 120 && rect.bottom > -40;
-            if (isAlreadyVisible) {
-                el.style.transitionDelay = `${(i % 4) * 0.04}s`;
-                requestAnimationFrame(() => markRevealed(el));
-            } else {
-                obs.observe(el);
-            }
+        requestAnimationFrame(() => {
+            const viewH = sectionEl.clientHeight || window.innerHeight;
+            const pending = [];
+            targets.forEach((el) => {
+                if (!el.classList.contains('revealed')) pending.push(el);
+            });
+            const rects = pending.map((el) => el.getBoundingClientRect());
+            pending.forEach((el, i) => {
+                const rect = rects[i];
+                const isAlreadyVisible = rect.height > 0 && rect.top < viewH + 120 && rect.bottom > -40;
+                if (isAlreadyVisible) {
+                    el.style.transitionDelay = `${(i % 4) * 0.04}s`;
+                    markRevealed(el);
+                } else {
+                    obs.observe(el);
+                }
+            });
         });
 
         // Safety sweep: ensure no card ever remains stuck hidden if IntersectionObserver misses an edge case
@@ -190,17 +208,45 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 550);
     };
 
-    // Initial section, then strip any leftover hash so the URL stays pristine
-    showSection(location.hash.slice(1) || 'hero');
-    history.replaceState(null, '', location.pathname + location.search);
+    // Initial section will be activated once secondary section renderer is wired below
 
-    // --- Skills Chart (Chart.js) — built lazily on first Skills visit (a hidden canvas has no size) ---
-    window.initSkillsChart = function () {
-        if (document.body.dataset.skillsChartBuilt) return;
-        document.body.dataset.skillsChartBuilt = '1';
+    // --- Skills Chart (Chart.js) — lazy-loaded script & built on first Skills visit ---
+    let chartLoadPromise = null;
+    function ensureChartJs() {
+        if (typeof window.Chart === 'function') return Promise.resolve();
+        if (chartLoadPromise) return chartLoadPromise;
+        chartLoadPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'js/vendor/chart.umd.min.js?v=4.5.1';
+            s.async = true;
+            s.addEventListener('load', () => resolve(), { once: true });
+            s.addEventListener('error', (err) => {
+                chartLoadPromise = null;
+                reject(err);
+            }, { once: true });
+            document.head.appendChild(s);
+        });
+        return chartLoadPromise;
+    }
+
+    window.initSkillsChart = async function () {
+        if (document.body.dataset.skillsChartBuilt || document.body.dataset.skillsChartLoading) return;
+        document.body.dataset.skillsChartLoading = '1';
 
         const ctx = document.getElementById('skillsChart');
-        if (!ctx || typeof Chart === 'undefined') return;
+        if (!ctx) {
+            delete document.body.dataset.skillsChartLoading;
+            return;
+        }
+        try {
+            await ensureChartJs();
+        } catch (e) {
+            delete document.body.dataset.skillsChartLoading;
+            return;
+        }
+        delete document.body.dataset.skillsChartLoading;
+        if (document.body.dataset.skillsChartBuilt || typeof window.Chart !== 'function') return;
+        document.body.dataset.skillsChartBuilt = '1';
         // Gradient for bars
         const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 400, 0);
         gradient.addColorStop(0, 'rgba(79, 70, 229, 0.8)'); // Indigo
@@ -393,47 +439,49 @@ document.addEventListener('DOMContentLoaded', function () {
             // ===== HERO SECTION =====
             const heroContent = document.getElementById('hero-content');
             if (heroContent && p) {
-                const techStackHtml = (portfolioData.heroTechStack || []).map(tech =>
-                    `<i class="${tech.iconClass} tech-stack-icon text-3xl md:text-4xl transition-colors" data-hover-color="${tech.hoverColor}" title="${tech.name}" aria-label="${tech.name}"></i>`
-                ).join('');
+                if (heroContent.dataset.ssr !== '1') {
+                    const techStackHtml = (portfolioData.heroTechStack || []).map(tech =>
+                        `<i role="img" class="${tech.iconClass} tech-stack-icon text-3xl md:text-4xl transition-colors" data-hover-color="${tech.hoverColor}" title="${tech.name}" aria-label="${tech.name}"></i>`
+                    ).join('');
 
-                heroContent.innerHTML = `
-                    <div class="inline-block p-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 mb-4 animate-float">
-                        <div class="bg-white rounded-full p-2">
-                            <img id="hero-avatar-img" src="${p.avatar}" alt="${p.name}"
-                                class="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-xl">
+                    heroContent.innerHTML = `
+                        <div class="inline-block p-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 mb-4 animate-float">
+                            <div class="bg-white rounded-full p-2">
+                                <img id="hero-avatar-img" src="${p.avatar}" alt="${p.name}" width="160" height="160" fetchpriority="high"
+                                    class="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-xl">
+                            </div>
                         </div>
-                    </div>
 
-                    <p class="text-sm md:text-base tracking-[0.45em] text-indigo-600 font-semibold mb-3">ヨセディ</p>
-                    <h1 class="text-4xl sm:text-5xl md:text-5xl lg:text-7xl font-extrabold tracking-tight text-gray-900 mb-4">
-                        ${p.heroHeading}
-                    </h1>
+                        <p class="text-sm md:text-base tracking-[0.45em] text-indigo-600 font-semibold mb-3">ヨセディ</p>
+                        <h1 class="text-4xl sm:text-5xl md:text-5xl lg:text-7xl font-extrabold tracking-tight text-gray-900 mb-4">
+                            ${p.heroHeading}
+                        </h1>
 
-                    <p class="text-lg sm:text-xl md:text-2xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                        ${p.heroDescription}
-                    </p>
+                        <p class="text-lg sm:text-xl md:text-2xl text-gray-600 max-w-2xl mx-auto leading-relaxed">
+                            ${p.heroDescription}
+                        </p>
 
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-                        <a href="#projects" data-section="projects"
-                            class="w-full sm:w-auto px-8 py-4 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 hover:-translate-y-1 hover:shadow-xl transition-all flex items-center justify-center gap-2 group">
-                            View Projects
-                            <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
-                        </a>
-                        <a href="#contact" data-section="contact"
-                            class="w-full sm:w-auto px-8 py-4 bg-white text-gray-800 border border-gray-200 rounded-xl font-semibold shadow-sm hover:border-indigo-200 hover:bg-indigo-50 hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
-                            Contact Me
-                            <i class="ph-bold ph-paper-plane-right" aria-hidden="true"></i>
-                        </a>
-                    </div>
-
-                    <div class="pt-12 opacity-80 grayscale hover:grayscale-0 transition-all duration-500">
-                        <p class="text-sm font-medium text-gray-500 mb-4 uppercase tracking-widest">Tech Stack</p>
-                        <div class="flex flex-wrap justify-center gap-6 md:gap-10 items-center">
-                            ${techStackHtml}
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+                            <a href="#projects" data-section="projects"
+                                class="w-full sm:w-auto px-8 py-4 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 hover:-translate-y-1 hover:shadow-xl transition-all flex items-center justify-center gap-2 group">
+                                View Projects
+                                <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
+                            </a>
+                            <a href="#contact" data-section="contact"
+                                class="w-full sm:w-auto px-8 py-4 bg-white text-gray-800 border border-gray-200 rounded-xl font-semibold shadow-sm hover:border-indigo-200 hover:bg-indigo-50 hover:-translate-y-1 transition-all flex items-center justify-center gap-2">
+                                Contact Me
+                                <i class="ph-bold ph-paper-plane-right" aria-hidden="true"></i>
+                            </a>
                         </div>
-                    </div>
-                `;
+
+                        <div class="pt-12 opacity-80 grayscale hover:grayscale-0 transition-all duration-500">
+                            <p class="text-sm font-medium text-gray-500 mb-4 uppercase tracking-widest">Tech Stack</p>
+                            <div class="flex flex-wrap justify-center gap-6 md:gap-10 items-center">
+                                ${techStackHtml}
+                            </div>
+                        </div>
+                    `;
+                }
 
                 const heroAvatarImg = document.getElementById('hero-avatar-img');
                 if (heroAvatarImg) {
@@ -445,6 +493,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
 
+            // ===== SECONDARY SECTIONS (deferred to idle / first navigation to keep Hero LCP & TBT crisp) =====
+            let secondarySectionsRendered = false;
+            window.ensureSecondarySections = function renderSecondarySections() {
+                if (secondarySectionsRendered) return;
+                secondarySectionsRendered = true;
+                try {
             // ===== ABOUT SECTION =====
             const aboutContent = document.getElementById('about-content');
             if (aboutContent && portfolioData.about) {
@@ -516,17 +570,17 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
                         <img data-fallback-icon="ph-github-logo" data-fallback-text="Stats unavailable"
                             src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/3-stats.svg"
-                            alt="GitHub Stats" class="max-w-full h-auto">
+                            alt="GitHub Stats" loading="lazy" decoding="async" class="max-w-full h-auto">
                     </div>
                     <div class="bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
                         <img data-fallback-icon="ph-code" data-fallback-text="Languages unavailable"
                             src="https://raw.githubusercontent.com/yosedie/yosedie/main/profile-summary-card-output/github/1-repos-per-language.svg"
-                            alt="Top Languages" class="max-w-full h-auto">
+                            alt="Top Languages" loading="lazy" decoding="async" class="max-w-full h-auto">
                     </div>
                     <div class="md:col-span-2 bg-white p-4 rounded-xl shadow-lg border border-gray-100 overflow-hidden flex items-center justify-center min-h-[180px]">
                         <img data-fallback-icon="ph-fire" data-fallback-text="Streak unavailable"
                             src="https://streak-stats.demolab.com/?user=${u}&theme=transparent&fire=EC4899&ring=4F46E5&currStreakLabel=4F46E5&hide_border=true"
-                            alt="GitHub Streak" class="max-w-full h-auto">
+                            alt="GitHub Streak" loading="lazy" decoding="async" class="max-w-full h-auto">
                     </div>
                 `;
                 githubContainer.querySelectorAll('img[data-fallback-text]').forEach(img => {
@@ -707,6 +761,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         const img = document.createElement('img');
                         img.src = skill.icon;
                         img.alt = skill.name;
+                        img.width = 40;
+                        img.height = 40;
+                        img.loading = 'lazy';
+                        img.decoding = 'async';
                         img.className = 'w-10 h-10 hover:scale-110 transition-transform';
                         img.title = skill.name;
                         // Add error handling for missing icons
@@ -925,7 +983,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     let imageHtml = '';
                     if (project.image) {
-                        imageHtml = `<img src="${project.image}" alt="${project.title}" class="w-full h-64 object-cover object-top hover:scale-105 transition-transform duration-500">`;
+                        imageHtml = `<img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" class="w-full h-64 object-cover object-top hover:scale-105 transition-transform duration-500">`;
                     } else if (project.title.includes('GiziSehat')) {
                         // Mobile App UI for GiziSehat (Teal/Green Gradient)
                         imageHtml = `
@@ -1126,7 +1184,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         // Computer Vision / Scanner UI
                         imageHtml = `
                     <div class="bg-indigo-900 h-64 relative overflow-hidden group-hover:scale-105 transition-transform duration-500">
-                        <div class="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/fabric-of-squares.png')]"></div>
+                        <div class="absolute inset-0 opacity-20" style="background-image:linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px);background-size:16px 16px;"></div>
                         <div class="absolute inset-4 border-2 border-indigo-500/30 rounded-lg flex items-center justify-center overflow-hidden">
                             <div class="w-full h-full bg-gradient-to-br from-indigo-800 to-purple-900 opacity-50"></div>
                             <div class="absolute text-indigo-300/20 text-7xl font-bold">CV</div>
@@ -1239,9 +1297,38 @@ document.addEventListener('DOMContentLoaded', function () {
                     projectsContainer.appendChild(card);
                 });
             }
+                } catch (e) {
+                    // Silent error handling in production
+                }
+            };
 
+            const initialHash = location.hash.slice(1);
+            if (initialHash && initialHash !== 'hero') {
+                window.ensureSecondarySections();
+                showSection(initialHash);
+                history.replaceState(null, '', location.pathname + location.search);
+            } else {
+                const deferSecondary = () => {
+                    if ('requestIdleCallback' in window) {
+                        window.requestIdleCallback(() => window.ensureSecondarySections(), { timeout: 1500 });
+                    } else {
+                        setTimeout(() => window.ensureSecondarySections(), 1200);
+                    }
+                };
+                if (document.readyState === 'complete') {
+                    setTimeout(deferSecondary, 1100);
+                } else {
+                    window.addEventListener('load', () => setTimeout(deferSecondary, 1100), { once: true });
+                }
+            }
         } catch (e) {
             // Silent error handling in production
+        }
+    } else {
+        const fallbackHash = location.hash.slice(1);
+        if (fallbackHash && fallbackHash !== 'hero') {
+            showSection(fallbackHash);
+            history.replaceState(null, '', location.pathname + location.search);
         }
     }
 
@@ -1329,7 +1416,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // --- 2. CURSOR GLOW FOLLOWER ---
     (function initCursorGlow() {
         const glow = document.getElementById('cursor-glow');
-        if (!glow || window.innerWidth < 768 || prefersReducedMotion) return;
+        if (!glow || !desktopMq.matches || prefersReducedMotion) return;
 
         let curX = -500, curY = -500;
         let tgtX = -500, tgtY = -500;
@@ -1364,9 +1451,24 @@ document.addEventListener('DOMContentLoaded', function () {
     // --- 3. TYPING ANIMATION ON HERO ---
     (function initTypingAnimation() {
         if (prefersReducedMotion) return;
+        const heroHeading = document.querySelector('#hero-content h1');
+        if (!heroHeading) return;
+        // Keep pre-rendered H1 intact for instant LCP & zero CLS; show subtle terminal cursor
+        if (heroHeading.closest('#hero-content')?.dataset.ssr === '1') {
+            if (!heroHeading.querySelector('.typing-cursor')) {
+                const cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+                cursor.setAttribute('aria-hidden', 'true');
+                heroHeading.appendChild(cursor);
+                setTimeout(() => {
+                    cursor.style.animation = 'none';
+                    cursor.style.opacity = '0';
+                    cursor.style.transition = 'opacity 0.5s ease';
+                }, 2200);
+            }
+            return;
+        }
         setTimeout(() => {
-            const heroHeading = document.querySelector('#hero-content h1');
-            if (!heroHeading) return;
 
             const fullText = heroHeading.innerHTML;
             heroHeading.innerHTML = '';
@@ -1822,10 +1924,23 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!configBtn || !configPanel) return;
 
         let isPanelOpen = false;
+        let hidePanelTimer = 0;
 
         function setPanelOpen(open, returnFocus = false) {
             isPanelOpen = open;
-            configPanel.style.transform = open ? 'translateX(0)' : 'translateX(120%)';
+            clearTimeout(hidePanelTimer);
+            if (open) {
+                configPanel.classList.remove('hidden');
+                void configPanel.offsetWidth;
+                configPanel.style.transform = 'translateX(0)';
+            } else {
+                configPanel.style.transform = 'translateX(120%)';
+                if (!configPanel.classList.contains('hidden')) {
+                    hidePanelTimer = setTimeout(() => {
+                        if (!isPanelOpen) configPanel.classList.add('hidden');
+                    }, 320);
+                }
+            }
             configPanel.inert = !open;
             configBtn.setAttribute('aria-expanded', String(open));
             const icon = configBtn.querySelector('i');
@@ -1836,7 +1951,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!open && returnFocus) configBtn.focus();
         }
 
-        setPanelOpen(false);
+        // Start closed via display:none (.hidden) so deferred font swaps cannot shift an offscreen panel
+        configPanel.classList.add('hidden');
+        configPanel.style.transform = 'translateX(120%)';
+        configPanel.inert = true;
+        configBtn.setAttribute('aria-expanded', 'false');
 
         configBtn.addEventListener('click', () => setPanelOpen(!isPanelOpen));
 
@@ -2081,12 +2200,14 @@ document.addEventListener('DOMContentLoaded', function () {
     function collectAuditMetrics() {
         const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') || '';
         const referrerMeta = document.querySelector('meta[name="referrer"]')?.getAttribute('content') || 'unset';
-        const sriTags = document.querySelectorAll('link[integrity], script[integrity]').length;
         const inlineScripts = Array.from(document.scripts).filter(
             (s) => !s.src && (!s.type || s.type.includes('javascript'))
         ).length;
         const externalScripts = Array.from(document.scripts).filter(
             (s) => s.src && new URL(s.src, window.location.href).origin !== window.location.origin
+        ).length;
+        const externalStyles = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).filter(
+            (l) => l.href && new URL(l.href, window.location.href).origin !== window.location.origin
         ).length;
         const secState = window.__secState || {};
 
@@ -2096,7 +2217,8 @@ document.addEventListener('DOMContentLoaded', function () {
             cspScriptSelf: cspMeta.includes("script-src 'self'") && inlineScripts === 0,
             inlineExecutableScripts: inlineScripts,
             externalThirdPartyScripts: externalScripts,
-            sriVerifiedAssets: sriTags,
+            externalThirdPartyStylesheets: externalStyles,
+            selfHostedIconCss: Boolean(document.querySelector('link[href*="icons.min.css"]')),
             referrerPolicy: referrerMeta,
             contextMenuLocked: Boolean(secState.contextMenuLocked),
             selectionLocked: Boolean(secState.selectionLocked),
@@ -2124,8 +2246,8 @@ document.addEventListener('DOMContentLoaded', function () {
         console.log(
             '%c\u250C\u2500[SECURITY AUDIT]\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n' +
             `\u2502 CSP (script-src self) ..... ${m.cspScriptSelf ? 'ENFORCED' : 'WARN'}\n` +
-            `\u2502 CDN integrity (SRI) ....... ${m.sriVerifiedAssets} SHA-384 OK\n` +
             `\u2502 Inline / 3P JS ............ ${m.inlineExecutableScripts} / ${m.externalThirdPartyScripts}\n` +
+            `\u2502 Self-hosted UI CSS ........ ${m.selfHostedIconCss ? 'OK' : 'WARN'} (${m.externalThirdPartyStylesheets} ext fonts)\n` +
             `\u2502 Context & select lock ..... ${m.contextMenuLocked ? 'LOCKED' : 'OPEN'}\n` +
             `\u2502 Clickjacking guard ........ ${m.clickjackingGuard ? 'ON' : 'OFF'}\n` +
             '\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518',

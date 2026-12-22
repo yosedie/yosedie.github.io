@@ -4,9 +4,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
 
-    // Create Canvas
+    // Read viewport dimensions before inserting <canvas> to prevent forced reflow
+    const initWidth = window.innerWidth;
+    const initHeight = window.innerHeight;
+    const initScrollY = window.scrollY || 0;
+
+    // Create Canvas offscreen and size it before appending to body
     const canvas = document.createElement('canvas');
     canvas.id = 'rain-canvas';
+    canvas.width = initWidth;
+    canvas.height = initHeight;
     canvas.style.position = 'fixed';
     canvas.style.top = '0';
     canvas.style.left = '0';
@@ -17,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(canvas);
 
     const ctx = canvas.getContext('2d');
-    let width, height;
+    let width = initWidth, height = initHeight;
     let obstacles = [];
     let isEnabled = true; // Enabled by default
     
@@ -57,7 +64,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Water State
     let absoluteWaterLevel = 0; // Water height in absolute document pixels
     let waveOffset = 0; // For animating waves
-    let cachedDocHeight = window.innerHeight;
+    let cachedDocHeight = initHeight;
+    let cachedScrollY = initScrollY;
+    let rainBooted = false;
+    let cachedWaterGradient = null;
+    let cachedWaterGradStart = -1;
+    let cachedWaterGradH = -1;
 
     function refreshDocHeight() {
         cachedDocHeight = Math.max(
@@ -71,8 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function resize() {
         width = canvas.width = window.innerWidth;
         height = canvas.height = window.innerHeight;
-        updateObstacles();
-        refreshDocHeight();
+        cachedScrollY = window.scrollY || 0;
+        cachedWaterGradient = null;
+        if (rainBooted) {
+            updateObstacles();
+            refreshDocHeight();
+        }
         if (config.matrix) initMatrixColumns();
     }
 
@@ -137,9 +153,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let scrollTimeout;
     document.addEventListener('scroll', () => {
+        cachedScrollY = window.scrollY || 0;
         if (!scrollTimeout) {
             scrollTimeout = setTimeout(() => {
-                updateObstacles();
+                if (rainBooted) updateObstacles();
                 scrollTimeout = null;
             }, 100);
         }
@@ -383,9 +400,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         splash(y, isCursorSplash = false) {
+            if (splashes.length >= 120) return;
             const color = isCursorSplash ? 'rgba(79, 70, 229, 0.9)' : null;
             const count = isCursorSplash ? config.splashCount + 2 : config.splashCount;
             for (let i = 0; i < count; i++) {
+                if (splashes.length >= 120) break;
                 splashes.push(new Splash(this.x, y, color, isCursorSplash));
             }
         }
@@ -421,12 +440,17 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.lineTo(width, height); // Bottom right
         ctx.closePath();
         
-        // Gradient fill
-        const gradient = ctx.createLinearGradient(0, drawStartY, 0, height);
-        gradient.addColorStop(0, config.waterColor);
-        gradient.addColorStop(1, 'rgba(79, 70, 229, 0.5)'); // Darker at bottom
-        
-        ctx.fillStyle = gradient;
+        // Cache vertical water gradient until surface height shifts significantly
+        if (!cachedWaterGradient || Math.abs(drawStartY - cachedWaterGradStart) > 4 || height !== cachedWaterGradH) {
+            const gradient = ctx.createLinearGradient(0, drawStartY, 0, height);
+            gradient.addColorStop(0, config.waterColor);
+            gradient.addColorStop(1, 'rgba(79, 70, 229, 0.5)'); // Darker at bottom
+            cachedWaterGradient = gradient;
+            cachedWaterGradStart = drawStartY;
+            cachedWaterGradH = height;
+        }
+
+        ctx.fillStyle = cachedWaterGradient;
         ctx.fill();
     }
 
@@ -468,8 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const drops = [];
     let splashes = [];
 
-    // Initialize
-    resize();
+    // Initialize drop particles cleanly without touching layout properties
     for (let i = 0; i < config.dropCount; i++) {
         drops.push(new Drop());
     }
@@ -553,10 +576,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Animation Loop
+    // Animation Loop (yields when hidden and uses cachedScrollY to prevent forced reflow)
+    let rainRafId = 0;
     function animate() {
+        rainRafId = 0;
+        if (document.hidden) return;
         if (!isEnabled) {
-            requestAnimationFrame(animate);
+            rainRafId = requestAnimationFrame(animate);
             return;
         }
 
@@ -573,9 +599,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         waveOffset += 0.05;
 
-        // Calculate Water Surface Y relative to Viewport
+        // Calculate Water Surface Y relative to Viewport using cached scroll position
         const surfaceAbsoluteY = docHeight - absoluteWaterLevel;
-        const waterSurfaceY = surfaceAbsoluteY - window.scrollY;
+        const waterSurfaceY = surfaceAbsoluteY - cachedScrollY;
 
         // Draw cursor interaction zone (behind everything)
         drawCursorZone();
@@ -603,8 +629,30 @@ document.addEventListener('DOMContentLoaded', () => {
         // Matrix glyph layer — optional overlay that rides on top of the rain
         if (config.matrix) drawMatrix();
 
-        requestAnimationFrame(animate);
+        rainRafId = requestAnimationFrame(animate);
     }
 
-    animate();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && rainBooted && !rainRafId) {
+            rainRafId = requestAnimationFrame(animate);
+        }
+    });
+
+    function startRainAfterLoad() {
+        setTimeout(() => {
+            rainBooted = true;
+            cachedScrollY = window.scrollY || 0;
+            updateObstacles();
+            refreshDocHeight();
+            if (!rainRafId && !document.hidden) {
+                rainRafId = requestAnimationFrame(animate);
+            }
+        }, 650);
+    }
+
+    if (document.readyState === 'complete') {
+        startRainAfterLoad();
+    } else {
+        window.addEventListener('load', startRainAfterLoad, { once: true });
+    }
 });

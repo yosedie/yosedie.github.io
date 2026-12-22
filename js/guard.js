@@ -17,6 +17,30 @@
         }
     }
 
+    function promoteDeferredCss() {
+        var links = document.querySelectorAll('link[data-defer-css]');
+        for (var i = 0; i < links.length; i++) {
+            var link = links[i];
+            if (link.dataset.promoted) continue;
+            link.dataset.promoted = '1';
+            if (link.sheet) {
+                link.media = 'all';
+            } else {
+                (function (el) {
+                    el.addEventListener('load', function () {
+                        el.media = 'all';
+                    }, { once: true });
+                    el.addEventListener('error', function () {
+                        el.media = 'all';
+                    }, { once: true });
+                    setTimeout(function () {
+                        if (el.media === 'print') el.media = 'all';
+                    }, 5000);
+                })(link);
+            }
+        }
+    }
+
     function isEditable(el) {
         if (!el || el.nodeType !== 1) return false;
         var tag = el.tagName;
@@ -58,4 +82,6 @@
     window.addEventListener('dragstart', blockSelection, { capture: true });
     document.addEventListener('dragstart', blockSelection, { capture: true });
     window.addEventListener('keydown', blockSelectAllKey, { capture: true });
+    document.addEventListener('DOMContentLoaded', promoteDeferredCss);
+    window.addEventListener('load', promoteDeferredCss);
 })();
