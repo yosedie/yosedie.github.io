@@ -722,28 +722,44 @@
             });
         }
 
-        function showOfflineHelp(fmt, errMsg) {
+        async function showOfflineHelp(fmt, errMsg) {
             if (!feedbackEl) return;
+            let lnaState = '';
+            try {
+                if (navigator.permissions && navigator.permissions.query) {
+                    const perm = await navigator.permissions.query({ name: 'local-network-access' });
+                    lnaState = perm && perm.state ? perm.state : '';
+                }
+            } catch (e) { /* unsupported permission name in older browsers */ }
+
             const built = buildMediaCommands(parseYouTubeId(state.input), fmt === 'mp3' || fmt === 'm4a' ? fmt : 'mp4-best', state.quality, {
                 noPlaylist: true,
                 embedMeta: false,
                 subs: false
             });
+            const headline = lnaState === 'denied'
+                ? 'Browser blocked Local Network Access to 127.0.0.1:8765'
+                : 'Local engine (127.0.0.1:8765) is not active or browser permission was declined';
+            const detail = lnaState === 'denied'
+                ? 'Click the site-settings icon to the left of the address bar, change "Local network access" to Allow, then click Retry right here without leaving this page.'
+                : 'Static GitHub Pages cannot bypass YouTube CORS/cipher locks directly in browser JS. Run <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">dl-bg.vbs</code> (or <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">install-autostart.bat</code> once) from your local <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">media-dl</code> folder, then retry right here without leaving this page.';
+
             feedbackEl.className = 'rounded-xl p-4 text-xs border bg-amber-50 border-amber-200 text-amber-950 space-y-2.5';
             feedbackEl.innerHTML = `
                 <div class="font-bold flex items-center gap-1.5 text-amber-900">
                     <i class="ph-bold ph-warning-circle text-base" aria-hidden="true"></i>
-                    Local engine (127.0.0.1:8765) is not active or browser Local Network permission was declined
+                    ${escapeHtml(headline)}
                 </div>
-                <p class="leading-relaxed text-amber-900/90">
-                    Static GitHub Pages cannot bypass YouTube CORS/cipher locks directly in browser JS.
-                    Run <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">dl-bg.vbs</code> (or <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">install-autostart.bat</code> once) from your local <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">media-dl</code> folder, then retry right here without leaving this page.
-                </p>
+                <p class="leading-relaxed text-amber-900/90">${detail}</p>
                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
                     <button type="button" id="mt-retry-dl"
                         class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors inline-flex items-center gap-1.5">
                         <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Retry ${escapeHtml(fmt.toUpperCase())} Download
                     </button>
+                    <a href="${escapeHtml(`${LOCAL_DL_ORIGIN}/api/direct?url=${encodeURIComponent(built.watchUrl)}&format=${encodeURIComponent(fmt)}&quality=${encodeURIComponent(fmt === 'mp4' ? state.quality : 'best')}`)}"
+                        class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-download" aria-hidden="true"></i> Direct Save (if engine running)
+                    </a>
                     <button type="button" id="mt-offline-copy"
                         class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5">
                         <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy yt-dlp Command
@@ -858,8 +874,8 @@
                     ? 'Timed out connecting to 127.0.0.1:8765'
                     : (err && err.message ? err.message : 'Unable to reach 127.0.0.1:8765');
                 if (/Failed to fetch|NetworkError|Timed out|Load failed/i.test(msg)) {
-                    statusMsg.textContent = 'Local engine offline — see setup instructions below.';
-                    showOfflineHelp(fmt, msg);
+                    statusMsg.textContent = 'Local engine unreachable — see setup / permission instructions below.';
+                    await showOfflineHelp(fmt, msg);
                 } else {
                     statusMsg.textContent = `Error: ${msg}`;
                     if (feedbackEl) {
