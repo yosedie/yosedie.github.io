@@ -15,14 +15,14 @@
     ]
   },
   "controls": {
-    "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self' http://127.0.0.1:8765; object-src 'none'; base-uri 'self'; form-action 'self'",
+    "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
     "inlineScripts": 0,
     "externalScripts": 0,
     "selfHostedAssets": [
       "css/tailwind.css (precompiled static Tailwind CSS v3.4.17) + inlined critical CSS",
       "css/style.min.css + css/icons.min.css (self-hosted Inter/Outfit/JetBrains Mono & subsetted WOFF2 icons)",
       "js/*.min.js (deferred minified scripts)",
-      "js/cv-generator.min.js (lazy-loaded on #tools: CV Generator & Media Toolkit, 100% browser-side)",
+      "js/cv-generator.min.js (lazy-loaded on #tools: ATS CV Generator & AI Prompt Sanitizer, 100% browser-side)",
       "js/vendor/chart.umd.min.js (lazy-loaded on #skills + local source map)"
     ],
     "referrerPolicy": "strict-origin-when-cross-origin",
