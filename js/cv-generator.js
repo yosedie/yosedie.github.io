@@ -3,7 +3,7 @@
     'use strict';
 
     const STORAGE_KEY = 'yosedie_tools_cv_draft_v1';
-    const LOCAL_DL_BASE = 'http://127.0.0.1:8765/';
+    const LOCAL_DL_ORIGIN = 'http://127.0.0.1:8765';
 
     const ACCENT_PRESETS = [
         { id: 'indigo', label: 'Indigo', hex: '#4f46e5' },
@@ -369,16 +369,6 @@
         return '';
     }
 
-    function buildLocalDownloadUrl(targetUrl, fmt, quality) {
-        const q = new URLSearchParams({
-            url: targetUrl,
-            format: fmt,
-            quality: fmt === 'mp4' ? (quality || 'best') : 'best',
-            autostart: '1'
-        });
-        return `${LOCAL_DL_BASE}?${q.toString()}`;
-    }
-
     function buildMediaCommands(videoId, mode, quality, opts) {
         const targetUrl = videoId
             ? `https://www.youtube.com/watch?v=${videoId}`
@@ -424,7 +414,7 @@
             <div class="px-4 sm:px-6 py-4 border-b border-gray-200 bg-gray-50/80 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2 text-xs text-gray-600 font-medium">
                     <i class="ph-bold ph-shield-check text-emerald-600 text-base" aria-hidden="true"></i>
-                    <span>Safe local bridge (127.0.0.1:8765 via dl-web.bat) · Zero third-party ads or proxies</span>
+                    <span>In-page direct download via local engine (127.0.0.1:8765) · Stays on this page, zero redirects</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" id="mt-sample-btn"
@@ -477,34 +467,35 @@
                     </div>
                 </div>
 
-                <!-- Primary One-Click Download Buttons -->
+                <!-- Primary One-Click In-Page Download Buttons -->
                 <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-sm font-bold text-gray-900 flex items-center gap-2">
                             <i class="ph-bold ph-download text-indigo-600" aria-hidden="true"></i>
-                            Download Media (via Local Engine)
+                            Direct Download (In-Page)
                         </h3>
-                        <span class="text-xs text-gray-600">Run <code>dl-web.bat</code> on your PC first</span>
+                        <span class="text-xs text-gray-600">Uses local <code>media-dl</code> background service (<code>dl-bg.vbs</code>)</span>
                     </div>
 
                     <div class="flex flex-wrap gap-3">
-                        <a id="mt-dl-mp4" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-dl-fmt="mp4"
-                            class="px-5 py-3 text-sm font-bold rounded-xl bg-indigo-600 text-white shadow-md hover:bg-indigo-700 transition-all inline-flex items-center gap-2 opacity-50 cursor-not-allowed">
+                        <button type="button" id="mt-dl-mp4" disabled aria-disabled="true" data-dl-fmt="mp4"
+                            class="px-5 py-3 text-sm font-bold rounded-xl bg-indigo-600 text-white shadow-md hover:bg-indigo-700 transition-all inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             <i class="ph-bold ph-download" aria-hidden="true"></i>
                             Download MP4 (Video + Audio)
-                        </a>
-                        <a id="mt-dl-mp3" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-dl-fmt="mp3"
-                            class="px-5 py-3 text-sm font-bold rounded-xl bg-white text-gray-800 border border-gray-200 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 transition-all inline-flex items-center gap-2 opacity-50 cursor-not-allowed">
+                        </button>
+                        <button type="button" id="mt-dl-mp3" disabled aria-disabled="true" data-dl-fmt="mp3"
+                            class="px-5 py-3 text-sm font-bold rounded-xl bg-white text-gray-800 border border-gray-200 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 transition-all inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             <i class="ph-bold ph-music-notes text-pink-600" aria-hidden="true"></i>
                             Download MP3 (Audio)
-                        </a>
-                        <a id="mt-dl-m4a" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" data-dl-fmt="m4a"
-                            class="px-5 py-3 text-sm font-bold rounded-xl bg-white text-gray-800 border border-gray-200 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 transition-all inline-flex items-center gap-2 opacity-50 cursor-not-allowed">
+                        </button>
+                        <button type="button" id="mt-dl-m4a" disabled aria-disabled="true" data-dl-fmt="m4a"
+                            class="px-5 py-3 text-sm font-bold rounded-xl bg-white text-gray-800 border border-gray-200 shadow-sm hover:border-indigo-300 hover:bg-indigo-50 transition-all inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                             <i class="ph-bold ph-music-notes text-indigo-600" aria-hidden="true"></i>
                             Download M4A (Audio)
-                        </a>
+                        </button>
                     </div>
                     <p id="mt-status-msg" role="status" aria-live="polite" class="text-xs font-medium text-indigo-700 min-h-[1rem]"></p>
+                    <div id="mt-dl-feedback" class="hidden rounded-xl p-3.5 text-xs border"></div>
                 </div>
 
                 <!-- Thumbnails Grid -->
@@ -605,6 +596,26 @@
         const cmdLocalEl = document.getElementById('mt-cmd-local');
         const thumbsGrid = document.getElementById('mt-thumbs-grid');
         const statusMsg = document.getElementById('mt-status-msg');
+        const feedbackEl = document.getElementById('mt-dl-feedback');
+        let activeDownload = false;
+        let lastFmt = 'mp4';
+        let activeBlobUrl = '';
+
+        function clearFeedback() {
+            if (!feedbackEl) return;
+            feedbackEl.className = 'hidden rounded-xl p-3.5 text-xs border';
+            feedbackEl.innerHTML = '';
+        }
+
+        function triggerSaveUrl(hrefUrl, filename) {
+            const a = document.createElement('a');
+            a.href = hrefUrl;
+            if (filename) a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
 
         async function copyCmd(text, label) {
             if (!text) return;
@@ -624,19 +635,11 @@
                 : 'font-mono text-xs sm:text-sm font-bold text-gray-500';
             copyWatchBtn.disabled = !vid;
 
-            const canonicalUrl = vid ? `https://www.youtube.com/watch?v=${vid}` : '';
             dlButtons.forEach(btn => {
                 if (!btn) return;
-                const fmt = btn.dataset.dlFmt;
-                if (vid) {
-                    btn.href = buildLocalDownloadUrl(canonicalUrl, fmt, state.quality);
-                    btn.setAttribute('aria-disabled', 'false');
-                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                } else {
-                    btn.href = '#';
-                    btn.setAttribute('aria-disabled', 'true');
-                    btn.classList.add('opacity-50', 'cursor-not-allowed');
-                }
+                const isDisabled = !vid || activeDownload;
+                btn.disabled = isDisabled;
+                btn.setAttribute('aria-disabled', String(isDisabled));
             });
 
             const built = buildMediaCommands(vid, state.mode, state.quality, {
@@ -648,6 +651,7 @@
             cmdLocalEl.textContent = built.localCmd;
 
             if (!vid) {
+                clearFeedback();
                 thumbsGrid.innerHTML = `
                     <div class="md:col-span-2 p-8 rounded-xl border border-dashed border-gray-300 text-center text-xs text-gray-500">
                         Paste a valid YouTube, youtu.be, or Shorts URL above — or click <strong>Load Example</strong> — to enable Download buttons and extract thumbnails.
@@ -718,16 +722,159 @@
             });
         }
 
-        dlButtons.forEach(btn => {
-            btn?.addEventListener('click', (e) => {
-                if (btn.getAttribute('aria-disabled') === 'true') {
-                    e.preventDefault();
-                    statusMsg.textContent = 'Paste a YouTube / Shorts URL first, or click "Load Example".';
-                    urlInput.focus();
-                } else {
-                    statusMsg.textContent = `Opening local media-dl server (${LOCAL_DL_BASE}) for ${btn.dataset.dlFmt.toUpperCase()}...`;
-                }
+        function showOfflineHelp(fmt, errMsg) {
+            if (!feedbackEl) return;
+            const built = buildMediaCommands(parseYouTubeId(state.input), fmt === 'mp3' || fmt === 'm4a' ? fmt : 'mp4-best', state.quality, {
+                noPlaylist: true,
+                embedMeta: false,
+                subs: false
             });
+            feedbackEl.className = 'rounded-xl p-4 text-xs border bg-amber-50 border-amber-200 text-amber-950 space-y-2.5';
+            feedbackEl.innerHTML = `
+                <div class="font-bold flex items-center gap-1.5 text-amber-900">
+                    <i class="ph-bold ph-warning-circle text-base" aria-hidden="true"></i>
+                    Local engine (127.0.0.1:8765) is not active or browser Local Network permission was declined
+                </div>
+                <p class="leading-relaxed text-amber-900/90">
+                    Static GitHub Pages cannot bypass YouTube CORS/cipher locks directly in browser JS.
+                    Run <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">dl-bg.vbs</code> (or <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">install-autostart.bat</code> once) from your local <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">media-dl</code> folder, then retry right here without leaving this page.
+                </p>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button type="button" id="mt-retry-dl"
+                        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Retry ${escapeHtml(fmt.toUpperCase())} Download
+                    </button>
+                    <button type="button" id="mt-offline-copy"
+                        class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy yt-dlp Command
+                    </button>
+                </div>
+                ${errMsg ? `<div class="text-[11px] font-mono text-amber-800/80">${escapeHtml(errMsg)}</div>` : ''}
+            `;
+            document.getElementById('mt-retry-dl')?.addEventListener('click', () => startInPageDownload(lastFmt));
+            document.getElementById('mt-offline-copy')?.addEventListener('click', () => copyCmd(built.ytDlpCmd, 'yt-dlp command'));
+        }
+
+        function showReadyFeedback(filename, sizeKb, saveHref, isBlob) {
+            if (!feedbackEl) return;
+            feedbackEl.className = 'rounded-xl p-3.5 text-xs border bg-emerald-50 border-emerald-200 text-emerald-950 flex flex-wrap items-center justify-between gap-2';
+            feedbackEl.innerHTML = `
+                <div class="font-semibold flex items-center gap-2 min-w-0">
+                    <i class="ph-bold ph-check-circle text-emerald-600 text-base shrink-0" aria-hidden="true"></i>
+                    <span class="truncate">Saved cleanly: <strong id="mt-saved-name"></strong> (${escapeHtml(String(sizeKb))} KB)</span>
+                </div>
+                <button type="button" id="mt-save-again-btn"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0 inline-flex items-center gap-1.5">
+                    <i class="ph-bold ph-download" aria-hidden="true"></i> Save Again
+                </button>
+            `;
+            const nameEl = document.getElementById('mt-saved-name');
+            if (nameEl) nameEl.textContent = filename;
+            document.getElementById('mt-save-again-btn')?.addEventListener('click', () => {
+                triggerSaveUrl(saveHref, filename);
+            });
+            feedbackEl.dataset.blobMode = isBlob ? '1' : '0';
+        }
+
+        async function startInPageDownload(fmt) {
+            const vid = parseYouTubeId(state.input);
+            if (!vid) {
+                statusMsg.textContent = 'Paste a YouTube / Shorts URL first, or click "Load Example".';
+                urlInput.focus();
+                return;
+            }
+            if (activeDownload) return;
+            lastFmt = fmt;
+            activeDownload = true;
+            refresh();
+            clearFeedback();
+            statusMsg.textContent = `Connecting directly to local engine (${LOCAL_DL_ORIGIN}) for ${fmt.toUpperCase()}...`;
+
+            const canonicalUrl = `https://www.youtube.com/watch?v=${vid}`;
+            try {
+                const ac = new AbortController();
+                const connectTimer = setTimeout(() => ac.abort(), 7000);
+                let createRes;
+                try {
+                    createRes = await fetch(`${LOCAL_DL_ORIGIN}/api/jobs`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            url: canonicalUrl,
+                            format: fmt,
+                            quality: fmt === 'mp4' ? state.quality : 'best'
+                        }),
+                        signal: ac.signal
+                    });
+                } finally {
+                    clearTimeout(connectTimer);
+                }
+
+                const created = await createRes.json().catch(() => ({}));
+                if (!createRes.ok || !created.jobId) {
+                    throw new Error(created.error || `Local engine returned HTTP ${createRes.status}`);
+                }
+
+                statusMsg.textContent = `Downloading & processing ${fmt.toUpperCase()} via yt-dlp + ffmpeg (staying on this page)...`;
+                const jobUrl = `${LOCAL_DL_ORIGIN}/api/jobs/${encodeURIComponent(created.jobId)}`;
+                let doneState = null;
+                for (let attempt = 0; attempt < 900; attempt++) {
+                    await new Promise(r => setTimeout(r, 550));
+                    const pollRes = await fetch(jobUrl, { cache: 'no-store' });
+                    const st = await pollRes.json();
+                    if (st.status === 'done') {
+                        doneState = st;
+                        break;
+                    }
+                    if (st.status === 'error') {
+                        throw new Error(st.error || 'yt-dlp failed to process video.');
+                    }
+                }
+                if (!doneState) throw new Error('Timed out waiting for local download.');
+
+                const fileEndpoint = `${LOCAL_DL_ORIGIN}/api/files/${encodeURIComponent(created.jobId)}`;
+                const filename = doneState.filename || `video.${fmt}`;
+                const sizeKb = doneState.sizeKb || 0;
+
+                if (activeBlobUrl) {
+                    URL.revokeObjectURL(activeBlobUrl);
+                    activeBlobUrl = '';
+                }
+
+                if (sizeKb <= 262144) {
+                    const fileRes = await fetch(fileEndpoint, { cache: 'no-store' });
+                    if (!fileRes.ok) throw new Error(`Failed reading file from local engine (HTTP ${fileRes.status})`);
+                    const blob = await fileRes.blob();
+                    activeBlobUrl = URL.createObjectURL(blob);
+                    triggerSaveUrl(activeBlobUrl, filename);
+                    showReadyFeedback(filename, sizeKb, activeBlobUrl, true);
+                } else {
+                    triggerSaveUrl(fileEndpoint, filename);
+                    showReadyFeedback(filename, sizeKb, fileEndpoint, false);
+                }
+                statusMsg.textContent = `Download complete (${fmt.toUpperCase()}) — saved right from this page.`;
+            } catch (err) {
+                const msg = err && err.name === 'AbortError'
+                    ? 'Timed out connecting to 127.0.0.1:8765'
+                    : (err && err.message ? err.message : 'Unable to reach 127.0.0.1:8765');
+                if (/Failed to fetch|NetworkError|Timed out|Load failed/i.test(msg)) {
+                    statusMsg.textContent = 'Local engine offline — see setup instructions below.';
+                    showOfflineHelp(fmt, msg);
+                } else {
+                    statusMsg.textContent = `Error: ${msg}`;
+                    if (feedbackEl) {
+                        feedbackEl.className = 'rounded-xl p-3.5 text-xs border bg-rose-50 border-rose-200 text-rose-900 font-medium';
+                        feedbackEl.textContent = msg;
+                    }
+                }
+            } finally {
+                activeDownload = false;
+                refresh();
+            }
+        }
+
+        dlButtons.forEach(btn => {
+            btn?.addEventListener('click', () => startInPageDownload(btn.dataset.dlFmt));
         });
 
         urlInput.addEventListener('input', (e) => { state.input = e.target.value; refresh(); });

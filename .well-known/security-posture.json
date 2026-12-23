@@ -15,7 +15,7 @@
     ]
   },
   "controls": {
-    "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; connect-src 'self' http://127.0.0.1:8765; object-src 'none'; base-uri 'self'; form-action 'self'",
     "inlineScripts": 0,
     "externalScripts": 0,
     "selfHostedAssets": [
