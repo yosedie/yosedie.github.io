@@ -752,16 +752,16 @@
                 </div>
                 <p class="leading-relaxed text-amber-900/90">${detail}</p>
                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                    <button type="button" id="mt-retry-dl"
-                        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors inline-flex items-center gap-1.5">
-                        <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Retry ${escapeHtml(fmt.toUpperCase())} Download
-                    </button>
-                    <a href="${escapeHtml(`${LOCAL_DL_ORIGIN}/api/direct?url=${encodeURIComponent(built.watchUrl)}&format=${encodeURIComponent(fmt)}&quality=${encodeURIComponent(fmt === 'mp4' ? state.quality : 'best')}`)}"
-                        class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5">
-                        <i class="ph-bold ph-download" aria-hidden="true"></i> Direct Save (if engine running)
+                    <a id="mt-direct-fallback" href="${escapeHtml(`${LOCAL_DL_ORIGIN}/api/direct?url=${encodeURIComponent(built.watchUrl)}&format=${encodeURIComponent(fmt)}&quality=${encodeURIComponent(fmt === 'mp4' ? state.quality : 'best')}`)}"
+                        class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-download" aria-hidden="true"></i> Direct Save ${escapeHtml(fmt.toUpperCase())} (Same Page)
                     </a>
+                    <button type="button" id="mt-retry-dl"
+                        class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors inline-flex items-center gap-1.5">
+                        <i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Retry Fetch
+                    </button>
                     <button type="button" id="mt-offline-copy"
-                        class="px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5">
+                        class="px-3 py-2 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5">
                         <i class="ph-bold ph-copy" aria-hidden="true"></i> Copy yt-dlp Command
                     </button>
                 </div>
