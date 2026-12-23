@@ -474,7 +474,7 @@
                             <i class="ph-bold ph-download text-indigo-600" aria-hidden="true"></i>
                             Direct Download (In-Page)
                         </h3>
-                        <span class="text-xs text-gray-600">Uses local <code>media-dl</code> background service (<code>dl-bg.vbs</code>)</span>
+                        <span class="text-xs text-gray-600">Works with desktop app (<code>launch-app.vbs</code>) or background engine (<code>dl-bg.vbs</code>)</span>
                     </div>
 
                     <div class="flex flex-wrap gap-3">
@@ -742,7 +742,7 @@
                 : 'Local engine (127.0.0.1:8765) is not active or browser permission was declined';
             const detail = lnaState === 'denied'
                 ? 'Click the site-settings icon to the left of the address bar, change "Local network access" to Allow, then click Retry right here without leaving this page.'
-                : 'Static GitHub Pages cannot bypass YouTube CORS/cipher locks directly in browser JS. Run <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">dl-bg.vbs</code> (or <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">install-autostart.bat</code> once) from your local <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">media-dl</code> folder, then retry right here without leaving this page.';
+                : 'Static GitHub Pages cannot bypass YouTube CORS/cipher locks directly in browser JS. Open your Desktop shortcut <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">YouTube Media Downloader</code> (<code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">launch-app.vbs</code>) for a standalone zero-terminal window, or run <code class="px-1 py-0.5 bg-white/80 rounded border border-amber-200">dl-bg.vbs</code> then retry.';
 
             feedbackEl.className = 'rounded-xl p-4 text-xs border bg-amber-50 border-amber-200 text-amber-950 space-y-2.5';
             feedbackEl.innerHTML = `
